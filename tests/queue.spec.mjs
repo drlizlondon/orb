@@ -126,7 +126,8 @@ async function open({ remembered, hash = '#queue', scale = 1, token = TOKEN } = 
   await page.waitForTimeout(500);
   return { page, ctx };
 }
-const chips = page => page.locator('.q-chip[data-filter]').allTextContents();
+const chips = page => page.locator('#q-menu .q-chip[data-filter]').allTextContents();
+const pick = async (page, f) => { await page.click('#q-filter-btn'); await page.click(`#q-menu .q-chip[data-filter="${f}"]`); };
 const act = (page, id, a) => page.locator(`.q-card[data-id="${id}"] [data-act="${a}"]`);
 const waitCards = page => page.waitForSelector('.q-card', { timeout: 8000 });
 
@@ -156,9 +157,10 @@ await check('Q1 home has Queue (n) with n = needs_you; tapping it opens #queue; 
 });
 await check('Q2 vertical scroll-snap mandatory on the card list; one card fills the viewport; carousel slides are a horizontal snap strip with dots that follow', async () => {
   const { page, ctx } = await open(); await waitCards(page);
-  const css = await page.evaluate(() => { const c = document.getElementById('q-cards'), s = document.querySelector('.q-strip'); return { y: getComputedStyle(c).scrollSnapType, x: getComputedStyle(s).scrollSnapType, ch: c.clientHeight, cardH: document.querySelector('.q-card').getBoundingClientRect().height }; });
+  const css = await page.evaluate(() => { const c = document.getElementById('q-cards'), s = document.querySelector('.q-strip'); return { y: getComputedStyle(c).scrollSnapType, x: getComputedStyle(s).scrollSnapType, ch: c.clientHeight, cardH: document.querySelector('.q-card').getBoundingClientRect().height, vw: innerWidth, stripW: s.getBoundingClientRect().width, stripH: s.getBoundingClientRect().height }; });
   assert.match(css.y, /y.*mandatory/); assert.match(css.x, /x.*mandatory/);
-  assert.ok(Math.abs(css.ch - css.cardH) < 2, 'card fills the list');
+  assert.ok(Math.abs(css.ch - 28 - css.cardH) < 2, 'card fills the viewport less the 28px peek of the next card');
+  assert.ok(Math.abs(css.stripW - css.vw) < 2 && Math.abs(css.stripH - css.vw * 1.25) < 2, 'the carousel is full width at 4:5 (v2), not letterboxed');
   assert.equal(await page.locator('.q-card').first().locator('.q-dots i').count(), 3);
   await page.evaluate(() => { const s = document.querySelector('.q-strip'); s.scrollLeft = s.clientWidth * 2; });
   await page.waitForTimeout(400);
@@ -166,28 +168,28 @@ await check('Q2 vertical scroll-snap mandatory on the card list; one card fills 
   assert.equal(await page.locator('.q-card').first().locator('.q-dots i').nth(2).getAttribute('class'), 'on');
   await ctx.close();
 });
-await check('Q4 status line, series and caption from the item; buttons for feed ready are Approve, Edit, Hold', async () => {
+await check('Q4 status line, series and caption from the item; buttons for feed ready are Hold, Edit, Approve (v2 order, Approve is the big one)', async () => {
   const { page, ctx } = await open(); await waitCards(page);
   const c = page.locator('.q-card').first();
   assert.equal(await c.locator('.q-status').textContent(), 'Muse passed · waiting for you');
   assert.equal(await c.locator('.q-series').textContent(), 'Earn more, work less');
   assert.equal(await c.locator('.q-caption').textContent(), 'Caption for d-f1.');
-  assert.deepEqual(await c.locator('.q-actions button').allTextContents(), ['Approve', 'Edit', 'Hold']);
+  assert.deepEqual(await c.locator('.q-actions button').allTextContents(), ['Hold', 'Edit', 'Approve']);
   await ctx.close();
 });
 const approveHiddenOn = async () => {
   const { page, ctx } = await open({ remembered: 'trial' }); await waitCards(page);
   const trialApprove = await page.locator('[data-act="approve"]').count();
   const trialBtns = await page.locator('.q-card').first().locator('.q-actions button').allTextContents();
-  await page.click('.q-chip[data-filter="story"]'); await page.waitForTimeout(400);
+  await pick(page, 'story'); await page.waitForTimeout(400);
   const storyApprove = await page.locator('[data-act="approve"]').count();
   const storyStatus = await page.locator('.q-card').first().locator('.q-status').textContent();
   await ctx.close();
   return { trialApprove, trialBtns, storyApprove, storyStatus };
 };
-await check('G6 Approve hidden on trial items and on a dest with no publisher; trial shows Post next, Edit, Hold; story says No auto-poster yet for Story', async () => {
+await check('G6 Approve hidden on trial items and on a dest with no publisher; trial shows Hold, Edit, Post next; story says No auto-poster yet for Story', async () => {
   const r = await approveHiddenOn();
-  assert.equal(r.trialApprove, 0); assert.deepEqual(r.trialBtns, ['Post next', 'Edit', 'Hold']);
+  assert.equal(r.trialApprove, 0); assert.deepEqual(r.trialBtns, ['Hold', 'Edit', 'Post next']);
   assert.equal(r.storyApprove, 0); assert.equal(r.storyStatus, 'No auto-poster yet for Story');
 });
 await check('G6 MUTANT: with the guard removed the same test goes red (a check that cannot fail proves nothing)', async () => {
@@ -202,8 +204,9 @@ await check('Approve sends {by: "lizzie (Orb)"}, the card changes in place to Ap
   const call = calls.find(x => x.path === '/api/queue/d-f1/approve');
   assert.ok(call && call.method === 'POST'); assert.deepEqual(call.body, { by: 'lizzie (Orb)' });
   assert.equal(await page.locator('.q-card[data-id="d-f1"] .q-status').textContent(), 'Approved · Claude picks the time');
+  assert.equal(await page.isVisible('#q-toast'), true); assert.equal(await page.textContent('#q-toast-t'), 'Approved'); assert.equal(await page.textContent('#q-toast-s'), 'Claude picks the time');
   assert.equal(await page.locator('.q-card[data-id="d-f1"]').count(), 1, 'not removed under her thumb');
-  assert.deepEqual(await page.locator('.q-card[data-id="d-f1"] .q-actions button').allTextContents(), ['Edit', 'Hold']);
+  assert.deepEqual(await page.locator('.q-card[data-id="d-f1"] .q-actions button').allTextContents(), ['Hold', 'Edit']);
   await ctx.close();
 });
 await check('Hold, Release (Let it go) and Post next call their routes with by: lizzie', async () => {
@@ -214,7 +217,7 @@ await check('Hold, Release (Let it go) and Post next call their routes with by: 
   await act(page, 'd-f2', 'release').click(); await page.waitForTimeout(300);
   assert.deepEqual(calls.find(x => x.path === '/api/queue/d-f2/release').body, { by: 'lizzie' });
   assert.equal(await page.locator('.q-card[data-id="d-h1"] [data-act="release"]').textContent(), 'Let it go');
-  await page.click('.q-chip[data-filter="trial"]'); await page.waitForTimeout(400);
+  await pick(page, 'trial'); await page.waitForTimeout(400);
   await act(page, 'r-1', 'post-next').click(); await page.waitForTimeout(300);
   assert.deepEqual(calls.find(x => x.path === '/api/queue/r-1/post-next').body, { by: 'lizzie' });
   await ctx.close();
@@ -232,7 +235,7 @@ await check('Q6 Edit sends /edit with the caption and approveOnPass (ticked by d
   assert.deepEqual(eds[0].body, { caption: 'A new caption.', approveOnPass: true });
   assert.deepEqual(eds[1].body, { note: 'Make the cover brighter.' });
   assert.equal(await page.isVisible('#q-sheet'), false);
-  assert.equal(await page.textContent('#q-msg'), 'Saved. Muse checks it again before it can post.');
+  assert.equal(await page.textContent('#q-toast-t'), 'Saved'); assert.equal(await page.textContent('#q-toast-s'), 'Muse checks it again before it can post.');
   assert.equal(await page.locator('.q-card[data-id="d-f1"]').count(), 1);
   await ctx.close();
 });
@@ -240,7 +243,7 @@ await check('Q6 approveOnPass untick is sent as false; a trial item has no Appro
   const { page, ctx } = await open(); await waitCards(page);
   await act(page, 'd-f1', 'edit').click(); await page.uncheck('#q-aop'); await page.fill('#q-caption', 'Changed.'); await page.click('#q-save'); await page.waitForTimeout(400);
   assert.equal(calls.find(x => x.path === '/api/queue/d-f1/edit').body.approveOnPass, false);
-  await page.click('.q-chip[data-filter="trial"]'); await page.waitForTimeout(400);
+  await pick(page, 'trial'); await page.waitForTimeout(400);
   await act(page, 'r-1', 'edit').click();
   assert.equal(await page.isVisible('#q-aop-row'), false);
   await ctx.close();
@@ -268,16 +271,16 @@ await check('Q3 a reel video loads by authorised fetch to a blob for the current
   assert.equal(await page.evaluate(() => window.__made.length), 2, 'current + next');
   assert.equal(calls.filter(x => /\/video$/.test(x.path)).length, 2);
   const first = await page.evaluate(() => window.__made.slice());
-  assert.ok((await page.locator('.q-card video').first().getAttribute('src')).startsWith('blob:'));
-  assert.equal(await page.locator('.q-card video').first().evaluate(v => v.muted && v.loop), true);
-  await page.locator('.q-card video').first().click();
-  assert.equal(await page.locator('.q-card video').first().evaluate(v => v.muted), false);
-  await page.evaluate(() => { const c = document.getElementById('q-cards'); c.scrollTop = c.clientHeight * 3; });
+  assert.ok((await page.locator('video.q-v').first().getAttribute('src')).startsWith('blob:'));
+  assert.equal(await page.locator('video.q-v').first().evaluate(v => v.muted && v.loop), true);
+  await page.locator('video.q-v').first().click();
+  assert.equal(await page.locator('video.q-v').first().evaluate(v => v.muted), false);
+  await page.evaluate(() => { const c = document.getElementById('q-cards'); c.scrollTop = document.querySelector('.q-card').offsetHeight * 3; });
   await page.waitForTimeout(700);
   const rev = await page.evaluate(() => window.__revoked.slice());
   first.forEach(u => assert.ok(rev.includes(u), 'old blob revoked'));
-  assert.equal(await page.locator('.q-card').nth(0).locator('video').getAttribute('src'), null);
-  assert.ok((await page.locator('.q-card').nth(3).locator('video').getAttribute('src') || '').startsWith('blob:'));
+  assert.equal(await page.locator('.q-card').nth(0).locator('video.q-v').getAttribute('src'), null);
+  assert.ok((await page.locator('.q-card').nth(3).locator('video.q-v').getAttribute('src') || '').startsWith('blob:'));
   await ctx.close();
 });
 await check('Q9 errors use the readyFailText wording: 401 says the access code is wrong; no token says to add it under Settings; 404 names the Worker address', async () => {
@@ -302,7 +305,7 @@ await check('Q10 empty Needs you says Nothing needs you with the computed trial 
 });
 await check('Q5 the last filter is remembered; a remembered filter that no longer exists falls back to Needs you; Posted shows View on Instagram and no buttons', async () => {
   let s = await open(); await waitCards(s.page);
-  await s.page.click('.q-chip[data-filter="posted"]'); await s.page.waitForTimeout(300);
+  await pick(s.page, 'posted'); await s.page.waitForTimeout(300);
   assert.equal(await s.page.evaluate(() => localStorage.getItem('orb.queueFilter')), 'posted');
   assert.equal(await s.page.locator('.q-link').textContent(), 'View on Instagram');
   assert.equal(await s.page.locator('.q-link').getAttribute('href'), 'https://www.instagram.com/p/FIXTURE/');
@@ -317,8 +320,8 @@ await check('screenshots at 390x844 @2x: the five states', async () => {
   const shot = (page, n) => page.screenshot({ path: path.join(SHOTS, `soc70-5-queue-${n}-390.png`) });
   const s = await open({ scale: 2 }); await waitCards(s.page); await s.page.waitForTimeout(600);
   await shot(s.page, 1);
-  await s.page.click('.q-chip[data-filter="trial"]'); await s.page.waitForTimeout(1200); await shot(s.page, 2);
-  await s.page.click('.q-chip[data-filter="needs_you"]'); await s.page.waitForTimeout(500);
+  await pick(s.page, 'trial'); await s.page.waitForTimeout(1200); await shot(s.page, 2);
+  await pick(s.page, 'needs_you'); await s.page.waitForTimeout(500);
   await act(s.page, 'd-f1', 'approve').click(); await s.page.waitForTimeout(500); await shot(s.page, 3);
   await act(s.page, 'd-f2', 'edit').click(); await s.page.waitForTimeout(300); await shot(s.page, 4);
   await s.page.fill('#q-note', 'Make the cover brighter.'); await s.page.evaluate(() => { const e = document.getElementById('q-sheet-in'); e.scrollTop = e.scrollHeight; }); await s.page.waitForTimeout(200); await shot(s.page, 5);
