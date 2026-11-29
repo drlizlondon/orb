@@ -89,6 +89,7 @@ const worker = http.createServer((req, res) => {
     const lk = /^\/api\/concepts\/([^/]+)\/look$/.exec(p);
     if (lk && m === 'POST') { const c = st.drafted.find(x => x.id === decodeURIComponent(lk[1])); if (!c) return j(404, { ok: false, error: 'no such concept' }); c.look = JSON.parse(body).look; return j(200, { ok: true, concept: c }); }
     if (p === '/api/reels' && m === 'GET') return j(200, { ok: true, reels: st.reels || [] });
+    if (p === '/api/queue') return j(200, { ok: true, items: [], counts: { needs_you: 0, trial: 0, feed: 0, story: 0, tiktok: 0, posted: 0 } }); // SOC-70.5 badge call
     if (p === '/api/run-now' && m === 'POST') return j(202, { ok: true, requestedAt: '2026-11-19T10:00:00Z' });
     if (p === '/api/album') return st.albumOk ? j(200, { ok: true, photos: ALBUM.map(a => ({ ...a, url: '/img-album/' + a.guid })) }) : j(502, { ok: false, error: 'album unavailable' });
     if (p === '/api/album-stats' && m === 'GET') return j(200, { ok: true, stats: st.stats || null }); // SOC-34 B3
@@ -172,9 +173,9 @@ for (const [vpName, vp] of [['390', PH], ['1440', DT]]) {
     await page.waitForFunction(() => [...document.querySelectorAll('.ready-item img')].length === 6 && [...document.querySelectorAll('.ready-item img')].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 15000 });
     assert.equal(await page.textContent('#ready-heading'), 'Ready to post (6)');
     const m = await metrics(page);
-    assert.ok(m.controls <= 6 + 6, 'controls ' + m.controls); // SOC-34 B3: the sticky bar adds Top; SOC-41: the stream filter adds one select
+    assert.ok(m.controls <= 6 + 7, 'controls ' + m.controls); // SOC-34 B3: the sticky bar adds Top; SOC-41: the stream filter adds one select; SOC-70.5: the Queue button
     assert.ok(m.height <= 2 * m.vh, 'height ' + m.height);
-    assert.ok(m.words <= 28, 'furniture words ' + m.words); // 27 plus the word Top
+    assert.ok(m.words <= 29, 'furniture words ' + m.words); // 27 plus the word Top, plus Queue (SOC-70.5)
     assert.equal(await page.getByText('Check for drafts').count(), 0);
     assert.equal(await page.getByText('Refresh').count(), 0);
     assert.equal(await page.textContent('h1'), 'Instagram');
@@ -1289,7 +1290,7 @@ await check('Source asserts: no en or em dash, no "calm", no Buffer or Keychain 
   assert.ok(!/[–—]/.test(src), 'dash'); assert.ok(!/calm/i.test(src), 'calm');
   assert.ok(!(/function\s+renderDeck/.test(src) && /carousel_decks_v2/.test(src) && /syncDomToState/.test(src)));
   const routes = [...new Set([...src.matchAll(/api\(\s*'(\/api\/[a-z/-]+)/g)].map(m => m[1]).concat([...src.matchAll(/api\(\s*'(\/api\/[a-z/-]+)\?/g)].map(m => m[1])))].sort();
-  assert.deepEqual(routes, ['/api/album', '/api/album-stats', '/api/concepts', '/api/concepts/', '/api/drafts/', '/api/publish', '/api/reels', '/api/reels/', '/api/run-now', '/api/series', '/api/series/floor']);
+  assert.deepEqual(routes, ['/api/album', '/api/album-stats', '/api/concepts', '/api/concepts/', '/api/drafts/', '/api/publish', '/api/queue', '/api/queue/', '/api/reels', '/api/reels/', '/api/run-now', '/api/series', '/api/series/floor']);
   assert.ok(/'\/api\/drafts\/' \+ encodeURIComponent\(id\) \+ '\/approve'/.test(src));
   assert.ok(!/localStorage\.setItem\(\s*LS_TOKEN[^)]*\)\s*;?\s*\n[^]*fetch\(\s*['"]http/.test(src));
   execFileSync('node', ['/Users/lizzie/NightMode/scripts/no-stray-orb-tool.mjs'], { stdio: 'pipe' });

@@ -37,6 +37,7 @@ const worker = http.createServer((req, res) => {
     if (p === '/api/series') return j(200, { ok: true, last: 6, next: 7, assigned: [] });
     if (p === '/api/album') return j(200, { ok: true, photos: [] });
     if (p === '/api/reels' && m === 'GET') return j(200, { ok: true, reels: st.reels });
+    if (p === '/api/queue') return j(200, { ok: true, items: [], counts: { needs_you: 0, trial: 0, feed: 0, story: 0, tiktok: 0, posted: 0 } }); // SOC-70.5 badge call
     if (p === '/api/reels' && m === 'POST') {
       if (st.makeMode === 422) return j(422, { ok: false, error: 'copy gate failed', reasons: ['names the founder'] });
       if (st.makeMode === 500) return j(500, { ok: false, error: 'broken' });

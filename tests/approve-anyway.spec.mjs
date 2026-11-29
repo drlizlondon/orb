@@ -58,6 +58,7 @@ const worker = http.createServer((req, res) => {
       return j(200, { ok: true });
     }
     if (p === '/api/reels' && m === 'GET') return j(200, { ok: true, reels: [] });
+    if (p === '/api/queue') return j(200, { ok: true, items: [], counts: { needs_you: 0, trial: 0, feed: 0, story: 0, tiktok: 0, posted: 0 } }); // SOC-70.5 badge call
     if (p === '/api/album-stats') return j(200, { ok: true, stats: null });
     if (p === '/api/album') return j(200, { ok: true, photos: ALBUM.map(a => ({ ...a, url: '/img-album/' + a.guid })) });
     if (p === '/api/series') return j(200, { ok: true, last: 6, next: 7, assigned: [] });

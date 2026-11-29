@@ -72,6 +72,7 @@ const worker = http.createServer((req, res) => {
     const ap = /^\/api\/drafts\/([^/]+)\/approve$/.exec(p);
     if (ap && m === 'POST') { const cid = st.lastDraft && st.lastDraft.conceptId; const c = st.concepts.find(x => x.id === cid); if (c) c.status = 'approved'; return j(200, { ok: true }); }
     if (p === '/api/reels' && m === 'GET') return j(200, { ok: true, reels: st.reels });
+    if (p === '/api/queue') return j(200, { ok: true, items: [], counts: { needs_you: 0, trial: 0, feed: 0, story: 0, tiktok: 0, posted: 0 } }); // SOC-70.5 badge call
     const ra = /^\/api\/reels\/([^/]+)\/approve$/.exec(p);
     if (ra && m === 'POST') { const r = st.reels.find(x => x.id === ra[1]); if (!r) return j(404, { ok: false }); r.status = 'approved'; return j(200, { ok: true }); }
     if (/^\/api\/reels\/[^/]+\/video$/.test(p)) { res.writeHead(200, { ...cors, 'content-type': 'video/mp4' }); return res.end(Buffer.from('not a real video')); }

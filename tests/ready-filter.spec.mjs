@@ -34,6 +34,7 @@ const worker = http.createServer((req, res) => {
   if (u.pathname === '/api/album') return j(200, { ok: true, photos: [] });
   if (u.pathname === '/api/album-stats') return j(200, { ok: true, stats: null });
   if (u.pathname === '/api/reels') return j(200, { ok: true, reels: [] });
+  if (u.pathname === '/api/queue') return j(200, { ok: true, items: [], counts: { needs_you: 0, trial: 0, feed: 0, story: 0, tiktok: 0, posted: 0 } }); // SOC-70.5 badge call
   j(404, { ok: false });
 });
 const site = http.createServer((req, res) => {

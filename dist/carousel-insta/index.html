@@ -182,6 +182,46 @@
   @media (min-width: 1024px) {
     #review-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
+
+  /* SOC-70.5: the one approval queue (#queue). Orb palette only. */
+  body.q-on { padding: 0; overflow: hidden; height: 100dvh; }
+  #screen-queue { display: flex; flex-direction: column; height: 100dvh; max-width: 520px; margin: 0 auto; }
+  #q-top { flex: 0 0 auto; padding: 10px 12px 6px; background: #3a1150; border-bottom: 1px solid rgba(249,201,230,0.3); }
+  #q-top-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  #q-top-row h2 { margin: 0; flex: 1 1 auto; }
+  #q-chips, #q-kinds { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  #q-kinds { margin-top: 6px; }
+  .q-chip { flex: 0 0 auto; background: transparent; color: #faf1e2; border: 2px solid #f9c9e6; border-radius: 16px; padding: 6px 12px; font-size: 14px; font-weight: 700; }
+  .q-chip[aria-pressed="true"] { background: #f9c9e6; color: #3a1150; }
+  #q-msg { margin: 8px 12px 0; }
+  #q-cards { flex: 1 1 auto; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .q-card { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; padding: 8px 12px 10px; gap: 6px; }
+  .q-media { flex: 1 1 0; min-height: 0; position: relative; border-radius: 14px; overflow: hidden; background: #5a2578; display: flex; }
+  .q-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; width: 100%; height: 100%; -webkit-overflow-scrolling: touch; }
+  .q-strip img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; scroll-snap-align: start; background: #5a2578; }
+  .q-media video { width: 100%; height: 100%; object-fit: contain; background: #2c1836; }
+  .q-media .q-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
+  .q-dots { display: flex; justify-content: center; gap: 6px; min-height: 8px; }
+  .q-dots i { width: 7px; height: 7px; border-radius: 4px; background: rgba(250,241,226,0.35); }
+  .q-dots i.on { background: #faf1e2; }
+  .q-status { font-size: 15px; font-weight: 800; }
+  .q-series { font-size: 13px; font-weight: 700; opacity: 0.85; }
+  .q-caption { font-size: 14px; max-height: 5.6em; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .q-actions { display: flex; gap: 8px; }
+  .q-actions button { flex: 1 1 0; padding: 10px 8px; font-size: 16px; }
+  .q-actions .main-btn { flex: 1.4 1 0; }
+  .q-link { color: #f9c9e6; font-weight: 700; }
+  #q-empty { padding: 24px 16px; text-align: center; font-size: 16px; font-weight: 700; }
+  #q-empty button { margin-top: 12px; }
+  #q-sheet { position: fixed; left: 0; right: 0; bottom: 0; top: 0; z-index: 80; background: rgba(20,6,30,0.7); display: flex; align-items: flex-end; }
+  #q-sheet-in { width: 100%; max-width: 520px; margin: 0 auto; max-height: 92dvh; overflow-y: auto; background: #3a1150; border-top: 2px solid #f9c9e6; border-radius: 16px 16px 0 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
+  #q-sheet textarea { min-height: 110px; }
+  #q-sheet #q-note { min-height: 64px; }
+  #q-sheet .q-check { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  #q-sheet .q-check input { width: 22px; height: 22px; accent-color: #f29bd0; }
+  .q-thumbs { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 6px; }
+  .q-thumbs img { width: 52px; height: 65px; object-fit: cover; border-radius: 8px; flex: 0 0 auto; background: #5a2578; }
+  .q-soon { font-size: 13px; opacity: 0.8; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -202,6 +242,7 @@
     <div id="home-choice">
       <button id="carousels-btn" class="main-btn" type="button" aria-current="page">Posts</button>
       <button id="trial-btn" class="main-btn" type="button">Reels</button>
+      <button id="queue-btn" class="main-btn" type="button">Queue</button>
     </div>
     <p id="ready-status" class="hint"></p>
     <button id="ready-retry" class="quiet-btn" type="button" hidden>Try again</button>
@@ -252,6 +293,29 @@
       <button id="nr-edit-words" class="quiet-btn" type="button" hidden>Edit words</button>
       <button id="nr-approve" class="main-btn" type="button" hidden>Approve</button>
       <button id="nr-save" class="main-btn" type="button" disabled>Save to phone</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-queue" hidden>
+  <div id="q-top">
+    <div id="q-top-row"><button id="q-back" class="quiet-btn small-btn" type="button">Back</button><h2>Queue</h2></div>
+    <div id="q-chips" role="group" aria-label="Show"></div>
+    <div id="q-kinds" role="group" aria-label="Kind" hidden></div>
+  </div>
+  <div id="q-msg" class="msg" role="status" aria-live="polite"></div>
+  <div id="q-cards"></div>
+  <div id="q-empty" hidden><p id="q-empty-text"></p><button id="q-empty-go" class="quiet-btn" type="button" hidden>See trials</button></div>
+  <div id="q-sheet" hidden>
+    <div id="q-sheet-in" role="dialog" aria-label="Edit">
+      <label for="q-caption">Caption</label>
+      <textarea id="q-caption"></textarea>
+      <label class="q-check" id="q-aop-row"><input id="q-aop" type="checkbox" checked> Approve once Muse passes</label>
+      <div id="q-slides" hidden><label>Slides</label><div id="q-thumbs" class="q-thumbs"></div><p class="q-soon">Moving, swapping and removing slides here is not wired yet.</p></div>
+      <label for="q-note">Ask for a change to the picture or video</label>
+      <textarea id="q-note" maxlength="1000"></textarea>
+      <div id="q-sheet-msg" class="msg" role="status" aria-live="polite"></div>
+      <div class="row"><button id="q-save" class="main-btn" type="button" disabled>Save, Muse checks again</button><button id="q-cancel" class="quiet-btn" type="button">Cancel</button></div>
     </div>
   </div>
 </section>
@@ -566,7 +630,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function msgFor(name) {
   if (!$('idea-sheet').hidden) return $('idea-msg');
   if (!$('more-sheet').hidden) return $('more-msg');
-  return $({ ready: 'ready-msg', trial: 'reel-msg', reel: 'nr-msg', review: 'msg', edit: 'edit-msg' }[name || current]);
+  return $({ ready: 'ready-msg', trial: 'reel-msg', reel: 'nr-msg', review: 'msg', edit: 'edit-msg', queue: 'q-msg' }[name || current]);
 }
 function say(kind, text, list) {
   const m = msgFor(); if (!m) return;
@@ -586,12 +650,14 @@ function readListScroll() {
   try { const v = parseInt(sessionStorage.getItem(SCROLL_KEY), 10); return v >= 0 ? v : 0; } catch (e) { return 0; }
 }
 function show(name, o) {
-  ['ready', 'trial', 'reel', 'review', 'edit'].forEach(n => { $('screen-' + n).hidden = n !== name; });
+  ['ready', 'trial', 'reel', 'review', 'edit', 'queue'].forEach(n => { $('screen-' + n).hidden = n !== name; });
+  document.body.classList.toggle('q-on', name === 'queue');
   current = name; clearMsg(msgFor(name));
-  document.body.classList.toggle('has-bar', name !== 'ready' && name !== 'trial');
+  document.body.classList.toggle('has-bar', name !== 'ready' && name !== 'trial' && name !== 'queue');
   if (name !== 'reel') releaseReelVideo();
+  if (name !== 'queue') qRelease();
   if (name !== 'trial') clearTimeout(reelPoll);
-  window.scrollTo(0, o && o.at != null ? o.at : o && o.restore ? readListScroll() : 0);
+  if (name !== 'queue') window.scrollTo(0, o && o.at != null ? o.at : o && o.restore ? readListScroll() : 0);
   if (name === 'ready') scheduleRewritePoll();
 }
 
@@ -1731,15 +1797,234 @@ async function openReel(r) {
 }
 $('reel-back').addEventListener('click', () => openTrial(reelListScroll));
 
+// ---------- SOC-70.5: the one approval queue ----------
+// The Worker (services/draft-approval, queue routes) is the only store. Counts, states and filters all come from its reply; nothing here is typed in.
+const Q_FILTERS = [['needs_you', 'Needs you', true], ['trial', 'Trial', true], ['feed', 'Feed', true], ['story', 'Story', true], ['tiktok', 'TikTok', true], ['posted', 'Posted', false]];
+const Q_DEST_NAME = { 'ig-story': 'Story', 'tiktok': 'TikTok' };
+const Q_KIND_NAME = { carousel: 'Carousel', image: 'Image', reel: 'Reel' };
+let q = { filter: 'needs_you', kind: '', items: [], counts: null, publishers: null, idx: 0 };
+let qBlobs = new Map(); // item id -> blob URL (only the current card and the next one hold one)
+let qTok = 0, qEditId = null, qBusy = false;
+const qItem = id => q.items.find(i => i.id === id);
+const qTime = iso => { const d = new Date(iso); if (isNaN(d)) return ''; const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d); const g = t => (f.find(x => x.type === t) || {}).value || ''; return g('weekday') + ' ' + g('hour') + ':' + g('minute'); };
+function qNoPub(it) { return (it.dest || []).filter(d => Q_DEST_NAME[d] && ((it.noPubDest || []).includes(d) || !(q.publishers && q.publishers.includes(d)))).map(d => Q_DEST_NAME[d]); }
+function qIsTrial(it) { return (it.dest || []).length === 1 && it.dest[0] === 'ig-trial'; }
+function qLink(it) { const p = Object.values(it.posts || {}).find(x => x && x.permalink); return p ? p.permalink : ''; }
+function qStatus(it) {
+  const np = qNoPub(it);
+  if (np.length && ['ready', 'approved', 'scheduled'].includes(it.qstate)) return 'No auto-poster yet for ' + np.join(' and ');
+  const due = Object.values(it.plan || {}).map(p => p && p.dueAt).filter(Boolean).sort()[0];
+  switch (it.qstate) {
+    case 'ready': return qIsTrial(it) ? 'Muse passed · posts itself' : 'Muse passed · waiting for you';
+    case 'scheduled': return due ? 'Goes out ' + qTime(due) : 'Approved · Claude picks the time';
+    case 'approved': return 'Approved · Claude picks the time';
+    case 'held': return 'On hold · nothing posts';
+    case 'failed': { const f = Object.values(it.failures || {}).sort((a, b) => (a.at < b.at ? 1 : -1))[0]; return 'Did not post: ' + ((f && f.reason) || 'unknown'); }
+    case 'posted': { const at = Object.values(it.posts || {}).map(p => p && p.at).filter(Boolean).sort().pop(); return 'Posted ' + (at ? qTime(at) : ''); }
+    case 'muse_review': return 'Muse checks it again before it can post.';
+    case 'building': return it.rework ? 'Being rebuilt from your note' : 'Being built';
+    default: return '';
+  }
+}
+function qButtons(it) {
+  const st = it.qstate, trial = qIsTrial(it), noPub = qNoPub(it).length > 0;
+  const showApprove = /*G6*/ !trial && !noPub && /*G6*/ st === 'ready';
+  const b = [];
+  if (showApprove) b.push(['approve', 'Approve', 'main-btn']);
+  if (trial && (st === 'ready' || st === 'scheduled')) b.push(['post-next', 'Post next', 'main-btn']);
+  if (st === 'held') b.push(['release', 'Let it go', 'main-btn']);
+  if (['ready', 'approved', 'scheduled', 'held', 'failed'].includes(st)) b.push(['edit', 'Edit', 'quiet-btn']);
+  if (['ready', 'approved', 'scheduled', 'failed'].includes(st)) b.push(['hold', 'Hold', 'quiet-btn']);
+  return b;
+}
+function qFailText(r) {
+  if (r.status === 401 || r.status === 403 || r.status === 404 || !r.status) return readyFailText(r.status ? { status: r.status } : null).replace('your drafts', 'the queue');
+  return 'Could not do that: ' + failText(r);
+}
+function qCardEl(it) {
+  const c = document.createElement('div'); c.className = 'q-card'; c.dataset.id = it.id;
+  const m = document.createElement('div'); m.className = 'q-media';
+  const dots = document.createElement('div'); dots.className = 'q-dots';
+  if (it.media && it.media.slides && it.media.slides.length) {
+    const strip = document.createElement('div'); strip.className = 'q-strip';
+    it.media.slides.forEach(u => { const im = document.createElement('img'); im.alt = ''; im.src = workerBase() + u; im.draggable = false; strip.appendChild(im); });
+    m.appendChild(strip);
+    if (it.media.slides.length > 1) {
+      it.media.slides.forEach((_, i) => { const d = document.createElement('i'); if (!i) d.className = 'on'; dots.appendChild(d); });
+      strip.addEventListener('scroll', () => { const n = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)); [...dots.children].forEach((d, i) => d.classList.toggle('on', i === n)); }, { passive: true });
+    }
+  } else if (it.media && it.media.video) {
+    const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    v.addEventListener('click', () => { v.muted = !v.muted; });
+    m.appendChild(v);
+    const w = document.createElement('div'); w.className = 'q-wait'; w.textContent = 'Getting your reel...'; m.appendChild(w);
+  }
+  c.appendChild(m); c.appendChild(dots);
+  const st = document.createElement('p'); st.className = 'q-status'; st.textContent = qStatus(it); c.appendChild(st);
+  if (it.series) { const sr = document.createElement('p'); sr.className = 'q-series'; sr.textContent = it.series; c.appendChild(sr); }
+  const cap = document.createElement('p'); cap.className = 'q-caption'; cap.textContent = it.caption || ''; c.appendChild(cap);
+  if (it.qstate === 'posted') {
+    const l = qLink(it); if (l) { const a = document.createElement('a'); a.className = 'q-link'; a.href = l; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'View on Instagram'; c.appendChild(a); }
+  }
+  const acts = document.createElement('div'); acts.className = 'q-actions';
+  qButtons(it).forEach(([act, label, cls]) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.dataset.act = act; b.textContent = label; b.addEventListener('click', () => qAct(it.id, act, b)); acts.appendChild(b); });
+  c.appendChild(acts);
+  return c;
+}
+function qRender(keepIdx) {
+  const host = $('q-cards'), chips = $('q-chips');
+  chips.innerHTML = '';
+  const cnt = q.counts || {};
+  Q_FILTERS.forEach(([f, label, counted]) => {
+    if ((f === 'story' || f === 'tiktok') && !cnt[f] && q.filter !== f) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'q-chip'; b.dataset.filter = f; b.setAttribute('aria-pressed', String(q.filter === f));
+    b.textContent = counted && cnt[f] != null ? label + ' (' + cnt[f] + ')' : label;
+    b.addEventListener('click', () => { q.filter = f; q.kind = ''; lsSet('orb.queueFilter', f); qLoad(); });
+    chips.appendChild(b);
+  });
+  const kinds = $('q-kinds'); kinds.innerHTML = '';
+  const present = ['carousel', 'image', 'reel'].filter(k => q.items.some(i => i.kind === k));
+  kinds.hidden = !(q.filter === 'feed' && present.length > 1);
+  if (!kinds.hidden) present.forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'q-chip'; b.dataset.kind = k; b.setAttribute('aria-pressed', String(q.kind === k)); b.textContent = Q_KIND_NAME[k]; b.addEventListener('click', () => { q.kind = q.kind === k ? '' : k; qRender(); }); kinds.appendChild(b); });
+  const shown = q.items.filter(i => !q.kind || i.kind === q.kind);
+  qRelease();
+  host.innerHTML = '';
+  shown.forEach(it => host.appendChild(qCardEl(it)));
+  const empty = $('q-empty'); empty.hidden = shown.length > 0; host.hidden = shown.length === 0;
+  if (!shown.length) {
+    const t = cnt.trial;
+    $('q-empty-text').textContent = q.filter === 'needs_you' ? 'Nothing needs you.' + (t ? ' ' + t + ' trial reels go out on their own.' : '') : 'Nothing here.';
+    $('q-empty-go').hidden = !(q.filter === 'needs_you' && t);
+  }
+  q.idx = Math.min(keepIdx || 0, Math.max(0, shown.length - 1));
+  if (shown.length) { host.scrollTop = q.idx * host.clientHeight; }
+  qSync();
+}
+function qRelease(keepIds) {
+  qBlobs.forEach((u, id) => { if (!keepIds || !keepIds.has(id)) { try { URL.revokeObjectURL(u); } catch (e) {} qBlobs.delete(id); } });
+}
+// Only the current card and the next one hold a video; the rest are released (spec Q3).
+function qSync() {
+  const host = $('q-cards'); const cards = [...host.querySelectorAll('.q-card')];
+  const keep = new Set(); const tok = qTok;
+  cards.forEach((c, i) => {
+    const it = qItem(c.dataset.id), v = c.querySelector('video');
+    if (!v) return;
+    const near = i === q.idx || i === q.idx + 1;
+    if (near) keep.add(it.id);
+    if (i !== q.idx) { try { v.pause(); } catch (e) {} }
+    if (!near) { v.removeAttribute('src'); const w = c.querySelector('.q-wait'); if (w) w.hidden = false; return; }
+    if (qBlobs.has(it.id)) { if (v.getAttribute('src') !== qBlobs.get(it.id)) v.src = qBlobs.get(it.id); if (i === q.idx) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } return; }
+    qBlobs.set(it.id, 'pending');
+    fetch(workerBase() + it.media.video, { headers: { Authorization: 'Bearer ' + workerToken() } }).then(r => (r.ok ? r.blob() : null)).then(b => {
+      const still = qBlobs.get(it.id) === 'pending';
+      if (!b || !still || !$('screen-queue') || current !== 'queue') { if (still) qBlobs.delete(it.id); const w = c.querySelector('.q-wait'); if (w && !b) w.textContent = 'Could not get the video.'; return; }
+      const u = URL.createObjectURL(b); qBlobs.set(it.id, u);
+      const w = c.querySelector('.q-wait'); if (w) w.hidden = true;
+      v.src = u; if (Array.prototype.indexOf.call(host.querySelectorAll('.q-card'), c) === q.idx) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+    }).catch(() => { qBlobs.delete(it.id); const w = c.querySelector('.q-wait'); if (w) w.textContent = 'Could not get the video.'; });
+  });
+  qBlobs.forEach((u, id) => { if (!keep.has(id)) { if (u !== 'pending') { try { URL.revokeObjectURL(u); } catch (e) {} } qBlobs.delete(id); } });
+}
+$('q-cards').addEventListener('scroll', () => {
+  const h = $('q-cards').clientHeight || 1; const i = Math.round($('q-cards').scrollTop / h);
+  if (i !== q.idx) { q.idx = i; qSync(); }
+}, { passive: true });
+async function qLoad(keepIdx) {
+  const tok = ++qTok;
+  let r;
+  try { r = await api('/api/queue?filter=' + encodeURIComponent(q.filter)); } catch (e) { r = { status: 0, ok: false, data: {}, setup: !!e.setup }; }
+  if (tok !== qTok) return;
+  if (!r.ok) { say('err', r.setup ? readyFailText({ setup: true }).replace('your drafts', 'the queue') : qFailText(r)); return; }
+  clearMsg($('q-msg'));
+  q.items = Array.isArray(r.data.items) ? r.data.items : []; q.counts = r.data.counts || {}; q.publishers = Array.isArray(r.data.publishers) ? r.data.publishers : null;
+  qBadge();
+  qRender(keepIdx);
+}
+function qBadge() { const n = q.counts && q.counts.needs_you; $('queue-btn').textContent = n != null ? 'Queue (' + n + ')' : 'Queue'; }
+async function qBadgeLoad() {
+  if (!connected()) return;
+  try { const r = await api('/api/queue?filter=needs_you'); if (r.ok && r.data.counts) { q.counts = r.data.counts; qBadge(); } } catch (e) {}
+}
+function openQueue() {
+  show('queue');
+  try { history.replaceState(null, '', location.pathname + location.search + '#queue'); } catch (e) {}
+  if (!connected()) { say('err', readyFailText({ setup: true }).replace('your drafts', 'the queue')); return; }
+  const want = lsGet('orb.queueFilter'); q.filter = Q_FILTERS.some(f => f[0] === want) ? want : 'needs_you'; q.kind = '';
+  qLoad();
+}
+function qApply(item) { // Q8: the card changes in place from the route's reply; nothing is removed under her thumb
+  const i = q.items.findIndex(x => x.id === item.id); if (i < 0) return;
+  q.items[i] = item;
+  const old = $('q-cards').querySelector('.q-card[data-id="' + CSS.escape(item.id) + '"]');
+  if (old) { const fresh = qCardEl(item); old.replaceWith(fresh); const keep = new Set(qBlobs.keys()); qBlobs.forEach((u, id) => { if (id === item.id) { const v = fresh.querySelector('video'); if (v && u !== 'pending') { v.src = u; const w = fresh.querySelector('.q-wait'); if (w) w.hidden = true; if (q.items.indexOf(item) === q.idx) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } } } }); }
+}
+async function qAct(id, act, btn) {
+  if (qBusy) return;
+  if (act === 'edit') return qOpenSheet(id);
+  qBusy = true; btn.disabled = true;
+  const body = act === 'approve' ? { by: 'lizzie (Orb)' } : { by: 'lizzie' };
+  let r;
+  try { r = await api('/api/queue/' + encodeURIComponent(id) + '/' + act, 'POST', body); } catch (e) { r = { status: 0, ok: false, data: {} }; }
+  qBusy = false;
+  if (r.ok && r.data.item) { qApply(r.data.item); clearMsg($('q-msg')); qBadgeLoad(); return; }
+  btn.disabled = false;
+  if (r.status === 409 && r.data.error === 'no-publisher') { const it = qItem(id); if (it) { it.noPubDest = r.data.dest || []; qApply(it); } say('warn', 'No auto-poster yet for ' + (r.data.dest || []).map(d => Q_DEST_NAME[d] || d).join(' and ')); return; }
+  say('err', qFailText(r));
+}
+function qOpenSheet(id) {
+  const it = qItem(id); if (!it) return;
+  qEditId = id;
+  $('q-caption').value = it.caption || ''; $('q-note').value = ''; $('q-sheet-msg').className = 'msg'; $('q-sheet-msg').textContent = '';
+  const feed = (it.dest || []).includes('ig-feed');
+  $('q-aop-row').hidden = !feed; $('q-aop').checked = feed; // ticked by default (spec Q6): the Worker view cannot tell unset from false
+  const th = $('q-thumbs'); th.innerHTML = '';
+  const sl = (it.media && it.media.slides) || [];
+  $('q-slides').hidden = sl.length === 0;
+  sl.forEach(u => { const im = document.createElement('img'); im.alt = ''; im.src = workerBase() + u; th.appendChild(im); });
+  $('q-save').disabled = true; $('q-sheet').hidden = false;
+}
+function qSheetDirty() { const it = qItem(qEditId); return !!it && ($('q-caption').value.trim() !== (it.caption || '').trim() || $('q-note').value.trim().length > 0); }
+['q-caption', 'q-note', 'q-aop'].forEach(i => $(i).addEventListener('input', () => { $('q-save').disabled = !qSheetDirty(); }));
+$('q-cancel').addEventListener('click', () => { $('q-sheet').hidden = true; qEditId = null; });
+$('q-save').addEventListener('click', async () => {
+  const it = qItem(qEditId); if (!it || qBusy) return;
+  const msg = $('q-sheet-msg'); const cap = $('q-caption').value.trim(), note = $('q-note').value.trim();
+  const feed = (it.dest || []).includes('ig-feed');
+  qBusy = true; $('q-save').disabled = true; msg.className = 'msg';
+  let last = null;
+  const post = async b => { let r; try { r = await api('/api/queue/' + encodeURIComponent(it.id) + '/edit', 'POST', b); } catch (e) { r = { status: 0, ok: false, data: {} }; } return r; };
+  if (cap !== (it.caption || '').trim()) {
+    const b = { caption: cap }; if (feed) b.approveOnPass = $('q-aop').checked;
+    const r = await post(b);
+    if (!r.ok) { qBusy = false; $('q-save').disabled = false; if (r.status === 422) { msg.className = 'msg err'; msg.textContent = 'This caption did not pass the copy check.'; const ul = document.createElement('ul'); (r.data.reasons || []).forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); msg.appendChild(ul); } else { msg.className = 'msg err'; msg.textContent = r.status === 400 ? failText(r) : qFailText(r); } return; }
+    last = r.data.item;
+  }
+  if (note) {
+    const b = { note }; if (!last && feed) b.approveOnPass = $('q-aop').checked;
+    const r = await post(b);
+    if (!r.ok) { qBusy = false; $('q-save').disabled = false; msg.className = 'msg err'; msg.textContent = qFailText(r); if (last) qApply(last); return; }
+    last = r.data.item;
+  }
+  qBusy = false;
+  if (last) qApply(last);
+  $('q-sheet').hidden = true; qEditId = null;
+  say('ok', 'Saved. Muse checks it again before it can post.'); qBadgeLoad();
+});
+$('queue-btn').addEventListener('click', openQueue);
+$('q-back').addEventListener('click', () => { show('ready'); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} });
+$('q-empty-go').addEventListener('click', () => { q.filter = 'trial'; lsSet('orb.queueFilter', 'trial'); qLoad(); });
+
 // ---------- start ----------
 showSettingsState();
 setType(type);
 syncCoverFields();
 if (location.hash === '#draft') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } // a reload never lands inside a draft
 if (location.hash === '#reels' || location.hash === '#trial') { applyConnection(); openTrial(); }
+if (location.hash === '#queue') { applyConnection(); openQueue(); }
 if (location.hash === '#series') { cards = defaultDeck().map(norm); setType('series'); renderEdit(); show('edit'); }
 applyConnection();
-if (connected()) loadAll();
+if (connected()) { loadAll(); if (location.hash !== '#queue') qBadgeLoad(); }
 </script>
 </body>
 </html>
