@@ -244,6 +244,26 @@ await check('after a save the card shows the new version\'s pictures (cache-bust
   assert.match(await page.locator('.q-card[data-id="d-e1"] .q-strip img').first().getAttribute('src'), /\/img\/d-e1\/1\.png\?v=bbbb2222$/);
   await ctx.close();
 });
+await check('daily-batch deck (dark, one photo, no face): Orb re-draws slides 1-3 pixel-identical to the batch renderer, and an edited slide differs only on that slide', async () => {
+  const T = ['Most people open it once and close it again', 'A whole week goes by with nothing changed', 'The smallest handover beats the grand plan'];
+  items = [car('d-b1', { media: { slides: [1, 2, 3].map(n => `/img/d-b1/${n}.png`) }, deck: { editable: true, conceptId: 'c-batch', look: 'dark', onePhoto: true, slides: T.map((t, i) => ({ kicker: '', num: '', title: t, sub: '', swipe: '', photo: i === 0 ? 'ph1' : '' })) } })];
+  const { page, ctx } = await open(); await edit(page, 'd-b1');
+  const T3 = 'The smallest handover beats every grand plan';
+  await page.locator('#q-thumbs .th').nth(2).click(); await page.fill('#q-s-title', T3); await settle(page);
+  await page.click('#q-save'); await page.waitForTimeout(1500);
+  const body = slidesCall()[0].body;
+  T[2] = T3; // slide 3 was edited; slides 1 and 2 are untouched
+  const batch = await page.evaluate(async ([T, base]) => {
+    const im = await new Promise(res => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = base + '/img-album/ph1'; });
+    await document.fonts.ready; const out = [];
+    for (let i = 0; i < T.length; i++) { const cv = document.createElement('canvas'); window.OneLook.renderSlide(cv, { handle: '@drlizlondon', title: T[i] }, i, T.length, im, { look: 'dark', onePhoto: true }); out.push(cv.toDataURL('image/png').split(',')[1]); }
+    return out;
+  }, [T, W]);
+  assert.ok(batch.every(Boolean));
+  for (let i = 0; i < 3; i++) assert.equal(body.images[String(i + 1)], batch[i], `slide ${i + 1} (${i === 2 ? 'edited words' : 'untouched'}) matches the batch renderer byte for byte`);
+  assert.equal(body.look, 'dark');
+  await ctx.close();
+});
 await check('screenshots at 390 wide: the edit screen, a slide being edited, the look picker', async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const shot = (page, n) => page.screenshot({ path: path.join(SHOTS, `queue-edit-${n}-390.png`) });

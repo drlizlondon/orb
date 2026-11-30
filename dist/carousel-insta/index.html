@@ -797,6 +797,7 @@ function loadImg(url) {
   return imgCache.get(url);
 }
 function faceOf(c) {
+  if (typeof qw !== 'undefined' && qw && qw.noFace) return null; // a daily-batch deck was drawn with no face data: the re-draw must match it
   const g = guidOf(c.photo);
   if (g) return Object.prototype.hasOwnProperty.call(albumFaces, g) ? albumFaces[g] : null;
   return c.face || null;
@@ -2152,8 +2153,9 @@ function qEnter(it) {
   qSaved = { cards, look, type, meta, onePhoto, onePhotoStyle };
   cards = dv.slides.map(s => norm({ kicker: s.kicker, num: s.num, title: s.title, sub: s.sub, swipe: s.swipe, photo: s.photo ? albumUrl(s.photo) : '' }));
   look = lookOf(dv.look); type = 'words'; meta = { evidence: '', pending: null, conceptId: dv.conceptId, ref: null };
-  onePhoto = readOnePhoto(); onePhotoStyle = readOneStyle(); // the same per-post choice the editor keeps on this device
-  qw = { id: it.id, orig: qSig(), sel: 0, touched: false, tmp: document.createElement('canvas') };
+  const fromBatch = dv.onePhoto === true; // a daily-batch deck says itself that slides 2+ share slide 1's blurred photo
+  onePhoto = fromBatch ? true : readOnePhoto(); onePhotoStyle = fromBatch ? 'blur' : readOneStyle();
+  qw = { id: it.id, orig: qSig(), sel: 0, touched: false, noFace: fromBatch, tmp: document.createElement('canvas') };
 }
 function qLeave() {
   if (qSaved) { ({ cards, look, type, meta, onePhoto, onePhotoStyle } = qSaved); qSaved = null; }
