@@ -231,6 +231,14 @@
   .q-act.main { font-size: 12px; }
   .q-act.main .c { width: 60px; height: 60px; border-radius: 30px; background: #f29bd0; color: #3a1150; border: 0; box-shadow: 0 4px 14px rgba(0,0,0,0.35); }
   .q-act:disabled { opacity: 0.5; }
+  /* SOC-80: Trial / Feed / Needs edits / Trash in one row along the bottom of a card she can decide */
+  .q-actions.row { right: 12px; left: 12px; bottom: 12px; flex-direction: row; align-items: stretch; gap: 6px; z-index: 7; }
+  .q-act.dec { flex: 1 1 0; min-width: 0; height: 52px; flex-direction: row; justify-content: center; gap: 5px; padding: 0 4px; border-radius: 26px; background: rgba(24,10,30,0.72); border: 2px solid rgba(250,241,226,0.18); font-size: 12px; line-height: 14px; text-align: center; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .q-act.dec.pre { border-color: #f9c9e6; }
+  .q-act.dec .c { width: 22px; height: 22px; border: 0; background: none; border-radius: 0; flex: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .q-act.dec .c svg { width: 20px; height: 20px; }
+  .q-why { position: absolute; left: 16px; right: 16px; bottom: 70px; z-index: 7; font-size: 12px; font-weight: 700; color: #f9c9e6; text-shadow: 0 1px 2px rgba(0,0,0,0.8); pointer-events: none; }
+  .q-card.has-decide.is-reel .q-info { bottom: 84px; }
   #q-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; text-align: center; font-size: 16px; font-weight: 700; }
   #q-empty button { margin-top: 12px; }
   #q-toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 16px; background: #3a1150; border: 1px solid rgba(250,241,226,0.12); box-shadow: 0 10px 30px rgba(0,0,0,0.45); white-space: nowrap; }
@@ -1854,7 +1862,7 @@ $('reel-back').addEventListener('click', () => openTrial(reelListScroll));
 
 // ---------- SOC-70.5: the one approval queue ----------
 // The Worker (services/draft-approval, queue routes) is the only store. Counts, states and filters all come from its reply; nothing here is typed in.
-const Q_FILTERS = [['needs_you', 'Needs you', true], ['trial', 'Trial', true], ['feed', 'Feed', true], ['story', 'Story', true], ['tiktok', 'TikTok', true], ['posted', 'Posted', false]];
+const Q_FILTERS = [['to_decide', 'To decide', true], ['needs_you', 'Needs you', true], ['trial', 'Trial', true], ['feed', 'Feed', true], ['story', 'Story', true], ['tiktok', 'TikTok', true], ['posted', 'Posted', false]];
 const Q_DEST_NAME = { 'ig-story': 'Story', 'tiktok': 'TikTok' };
 const Q_KIND_NAME = { carousel: 'Carousel', image: 'Image', reel: 'Reel' };
 const Q_SERIES = ['Earn more, work less', 'AI-powered Freedom', 'Prove Muse Wrong', 'Muse is here']; // series ids in the v2 mockup (EDIT-CONTROLS.md); none can be applied from here yet
@@ -1864,7 +1872,11 @@ const Q_ICON = {
   edit: Q_SVG('<path d="M21.17 6.81a2.8 2.8 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>', 20),
   approve: Q_SVG('<polyline points="20 6 9 17 4 12"/>', 28),
   'post-next': Q_SVG('<path d="M5 3h14"/><path d="m18 13-6-6-6 6"/><path d="M12 7v14"/>', 28),
-  release: Q_SVG('<polygon points="6 4 20 12 6 20 6 4"/>', 26)
+  release: Q_SVG('<polygon points="6 4 20 12 6 20 6 4"/>', 26),
+  trial: Q_SVG('<polygon points="6 4 20 12 6 20 6 4"/>', 20),
+  feed: Q_SVG('<polyline points="20 6 9 17 4 12"/>', 20),
+  needs: Q_SVG('<path d="M21.17 6.81a2.8 2.8 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>', 20),
+  trash: Q_SVG('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', 20)
 };
 let q = { filter: 'needs_you', kind: '', items: [], counts: null, publishers: null, idx: 0 };
 let qBlobs = new Map(); // item id -> blob URL (only the current card and the next one hold one)
@@ -1900,7 +1912,18 @@ function qPillParts(it) {
   const short = { ready: qIsTrial(it) ? 'posts itself' : np ? 'no auto-poster yet' : 'waiting for you', approved: 'approved', scheduled: qDue(it) ? 'goes out ' + qTime(qDue(it)) : 'approved', held: 'on hold', failed: 'did not post', posted: 'posted', muse_review: 'Muse checking', building: 'being built' }[it.qstate] || '';
   return [name, short];
 }
+// SOC-80 amendment 1: every item she can decide shows Trial, Feed + trial (Feed on a carousel), Needs edits, Trash.
+const qIsReel = it => it.kind === 'reel';
+function qDecideButtons(it) {
+  const feedLabel = qIsReel(it) ? 'Feed + trial' : 'Feed';
+  return [['trial', 'Trial'], ['feed', feedLabel], ['needs', 'Needs edits'], ['trash', 'Trash']];
+}
+function qPre(it) { // the suggestion: what she already decided, else where the item is headed
+  const dc = it.decision && it.decision.choice; if (dc === 'trial' || dc === 'feed') return dc;
+  return (it.dest || []).includes('ig-feed') ? 'feed' : (it.dest || []).includes('ig-trial') ? 'trial' : '';
+}
 function qButtons(it) {
+  if (it.decidable) return qDecideButtons(it);
   const st = it.qstate, trial = qIsTrial(it), noPub = qNoPub(it).length > 0;
   const showApprove = /*G6*/ !trial && !noPub && /*G6*/ st === 'ready';
   const b = [];
@@ -1958,8 +1981,11 @@ function qCardEl(it) {
   if (it.qstate === 'posted') { const l = qLink(it); if (l) { const a = document.createElement('a'); a.className = 'q-link'; a.href = l; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'View on Instagram'; info.appendChild(a); } }
   c.appendChild(info);
   if (strip && slides.length > 1) strip.addEventListener('scroll', () => { const n = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)); [...c.querySelectorAll('.q-dots i')].forEach((d, i) => d.classList.toggle('on', i === n)); minis.forEach((m, i) => m.classList.toggle('on', i === n)); }, { passive: true });
-  const acts = document.createElement('div'); acts.className = 'q-actions';
-  qButtons(it).forEach(([act, label, main]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'q-act' + (main ? ' main' : ''); b.dataset.act = act; b.innerHTML = '<span class="c">' + Q_ICON[act] + '</span>'; b.appendChild(document.createTextNode(label)); b.addEventListener('click', () => qAct(it.id, act, b)); acts.appendChild(b); });
+  const acts = document.createElement('div'); acts.className = 'q-actions' + (it.decidable ? ' row' : '');
+  if (it.decidable) c.classList.add('has-decide');
+  if (it.decidable && it.feedBlocked) { const why = document.createElement('div'); why.className = 'q-why'; why.textContent = 'Trial only: bet content'; c.appendChild(why); }
+  qButtons(it).forEach(([act, label, main]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'q-act' + (main ? ' main' : '') + (it.decidable ? ' dec' + (qPre(it) === act ? ' pre' : '') : '');
+    if (it.decidable && act === 'feed' && it.feedBlocked) { b.disabled = true; b.title = 'Trial only: bet content'; } b.dataset.act = act; b.innerHTML = '<span class="c">' + Q_ICON[act] + '</span>'; b.appendChild(document.createTextNode(label)); b.addEventListener('click', () => qAct(it.id, act, b)); acts.appendChild(b); });
   c.appendChild(acts);
   return c;
 }
@@ -1969,6 +1995,7 @@ function qRender(keepIdx) {
   const cnt = q.counts || {};
   Q_FILTERS.forEach(([f, label, counted]) => {
     if ((f === 'story' || f === 'tiktok') && !cnt[f] && q.filter !== f) return;
+    if (f === 'to_decide' && cnt[f] == null && q.filter !== f) return; // SOC-80: shown once the Worker reports the count
     const b = document.createElement('button'); b.type = 'button'; b.className = 'q-chip'; b.dataset.filter = f; b.setAttribute('aria-pressed', String(q.filter === f));
     b.textContent = counted && cnt[f] != null ? label + ' (' + cnt[f] + ')' : label;
     b.addEventListener('click', () => { q.filter = f; q.kind = ''; lsSet('orb.queueFilter', f); qMenu(false); qLoad(); });
@@ -2062,9 +2089,28 @@ function qApply(item) { // Q8: the card changes in place from the route's reply;
   if (old) { const fresh = qCardEl(item); old.replaceWith(fresh); const u = qBlobs.get(item.id); if (u && u !== 'pending') { qVid(fresh, u); const w = fresh.querySelector('.q-wait'); if (w) w.hidden = true; if (i === q.idx) qPlay(fresh, true); } }
   qSync();
 }
+const Q_TOAST = { trial: 'Posts as a trial reel today', trash: 'Trashed', edit: 'Sent back for edits' };
+async function qDecide(id, choice, btn, note) {
+  const it = qItem(id); if (!it || qBusy) return null;
+  qBusy = true; if (btn) btn.disabled = true;
+  const body = { choice, by: 'lizzie (Orb)' }; if (note) body.note = note;
+  let r;
+  try { r = await api('/api/queue/' + encodeURIComponent(id) + '/decide', 'POST', body); } catch (e) { r = { status: 0, ok: false, data: {} }; }
+  qBusy = false;
+  if (r.ok && r.data.item) {
+    qApply(r.data.item); clearMsg($('q-msg')); qBadgeLoad();
+    qToast(choice === 'feed' ? (qIsReel(it) ? 'Trial today, feed after Muse checks it' : 'Feed after Muse checks it') : Q_TOAST[choice], '');
+    return r;
+  }
+  if (btn) btn.disabled = false;
+  if (r.status === 409 && r.data && r.data.error === 'bet-content') { say('warn', 'Trial only: bet content'); return r; }
+  say('err', qFailText(r));
+  return r;
+}
 async function qAct(id, act, btn) {
   if (qBusy) return;
-  if (act === 'edit') return qOpenSheet(id);
+  if (act === 'edit' || act === 'needs') return qOpenSheet(id);
+  if (act === 'trial' || act === 'feed' || act === 'trash') { await qDecide(id, act, btn); return; }
   qBusy = true; btn.disabled = true;
   const body = act === 'approve' ? { by: 'lizzie (Orb)' } : { by: 'lizzie' };
   let r;
@@ -2113,6 +2159,14 @@ $('q-save').addEventListener('click', async () => {
     const r = await post(b);
     if (!r.ok) { qBusy = false; $('q-save').disabled = false; if (r.status === 422) { msg.className = 'msg err'; msg.textContent = 'This caption did not pass the copy check.'; const ul = document.createElement('ul'); (r.data.reasons || []).forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); msg.appendChild(ul); } else { msg.className = 'msg err'; msg.textContent = r.status === 400 ? failText(r) : qFailText(r); } return; }
     last = r.data.item;
+  }
+  if (note && it.decidable) { // SOC-80: a note sends the item back for edits through decide (a caption-only edit stays on the card for a new decision)
+    qBusy = false;
+    if (last) qApply(last);
+    const r = await qDecide(it.id, 'edit', null, note);
+    if (!r || !r.ok) { $('q-save').disabled = false; msg.className = 'msg err'; msg.textContent = r && r.status === 409 ? 'This one cannot be sent back right now.' : 'Could not send it back.'; return; }
+    $('q-sheet').hidden = true; qEditId = null;
+    return;
   }
   if (note) {
     const b = { note }; if (!last && feed) b.approveOnPass = $('q-aop').checked;
