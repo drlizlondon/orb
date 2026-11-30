@@ -2079,7 +2079,7 @@ function openQueue() {
   show('queue'); qMenu(false);
   try { history.replaceState(null, '', location.pathname + location.search + '#queue'); } catch (e) {}
   if (!connected()) { say('err', readyFailText({ setup: true }).replace('your drafts', 'the queue')); return; }
-  const want = lsGet('orb.queueFilter'); q.filter = Q_FILTERS.some(f => f[0] === want) ? want : 'needs_you'; q.kind = '';
+  const want = lsGet('orb.queueFilter'); q.filter = Q_FILTERS.some(f => f[0] === want) ? want : 'to_decide'; q.kind = ''; // SOC-80: opens on To decide (her 30 Nov ask: everything ready for review)
   qLoad();
 }
 function qApply(item) { // Q8: the card changes in place from the route's reply; nothing is removed under her thumb

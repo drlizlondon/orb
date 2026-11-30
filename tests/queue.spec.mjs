@@ -110,7 +110,7 @@ const W = `http://127.0.0.1:${worker.address().port}`, S = `http://127.0.0.1:${s
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const results = [];
 const check = async (name, fn) => { items = FIX(); calls = []; editMode = null; queueStatus = 200; try { await fn(); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ' :: ' + e.message.split('\n')[0]]); } };
-async function open({ remembered, hash = '#queue', scale = 1, token = TOKEN } = {}) {
+async function open({ remembered = 'needs_you', hash = '#queue', scale = 1, token = TOKEN } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: scale });
   await ctx.route(u => !/^http:\/\/127\.0\.0\.1/.test(u.href), r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   const page = await ctx.newPage();
@@ -303,7 +303,7 @@ await check('Q10 empty Needs you says Nothing needs you with the computed trial 
   assert.equal(await page.locator('.q-chip[aria-pressed="true"]').textContent(), 'Trial (4)');
   await ctx.close();
 });
-await check('Q5 the last filter is remembered; a remembered filter that no longer exists falls back to Needs you; Posted shows View on Instagram and no buttons', async () => {
+await check('Q5 the last filter is remembered; a remembered filter that no longer exists falls back to the default (To decide); Posted shows View on Instagram and no buttons', async () => {
   let s = await open(); await waitCards(s.page);
   await pick(s.page, 'posted'); await s.page.waitForTimeout(300);
   assert.equal(await s.page.evaluate(() => localStorage.getItem('orb.queueFilter')), 'posted');
@@ -311,8 +311,16 @@ await check('Q5 the last filter is remembered; a remembered filter that no longe
   assert.equal(await s.page.locator('.q-link').getAttribute('href'), 'https://www.instagram.com/p/FIXTURE/');
   assert.equal(await s.page.locator('.q-card .q-actions button').count(), 0);
   await s.ctx.close();
-  s = await open({ remembered: 'nonsense' }); await waitCards(s.page);
-  assert.equal(await s.page.locator('.q-chip[aria-pressed="true"]').textContent(), 'Needs you (3)');
+  s = await open({ remembered: 'nonsense' }); await s.page.waitForFunction(() => document.getElementById('q-filter-label').textContent === 'To decide');
+  assert.equal(await s.page.locator('#q-filter-label').textContent(), 'To decide');
+  await s.ctx.close();
+});
+await check('SOC-80 the queue opens on To decide when nothing is saved, and asks the Worker for filter=to_decide', async () => {
+  const s = await open({ remembered: null }); await s.page.waitForFunction(() => document.getElementById('q-filter-label').textContent === 'To decide');
+  assert.equal(await s.page.locator('#q-filter-label').textContent(), 'To decide');
+  await s.page.waitForTimeout(300);
+  assert.ok(calls.some(c => c.path === '/api/queue?filter=to_decide'), 'first list call is to_decide');
+  assert.ok(!calls.some(c => c.path === '/api/queue?filter=needs_you' && calls.indexOf(c) < calls.findIndex(x => x.path === '/api/queue?filter=to_decide')), 'no needs_you list before it');
   await s.ctx.close();
 });
 await check('screenshots at 390x844 @2x: the five states', async () => {
