@@ -252,14 +252,21 @@
   #q-prev { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
   .q-lab { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; margin: 12px 16px 6px; }
   .q-lab span { font-size: 11px; font-weight: 400; color: rgba(250,241,226,0.62); }
-  .q-soon { opacity: 0.5; pointer-events: none; }
   .q-th-row { display: flex; gap: 8px; padding: 0 16px; overflow-x: auto; }
-  .q-th-row img, .q-th-row .add { width: 52px; height: 65px; border-radius: 8px; object-fit: cover; flex: 0 0 auto; background: #2c1836; }
-  .q-th-row .add { border: 1px solid rgba(250,241,226,0.12); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .q-th-row .th { width: 52px; height: 65px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; flex: 0 0 auto; background: #2c1836; position: relative; }
+  .q-th-row .th img, .q-th-row .th canvas { display: block; width: 52px; height: 65px; object-fit: cover; }
+  .q-th-row .th.on { outline: 2px solid #f29bd0; outline-offset: 2px; }
+  .q-th-row .th i { position: absolute; left: 3px; bottom: 3px; min-width: 16px; height: 16px; border-radius: 8px; background: rgba(31,16,38,0.78); color: #faf1e2; font: 600 10px/16px sans-serif; text-align: center; }
+  #q-slide-ed { padding: 10px 16px 0; }
+  #q-slide-ed #q-s-title, #q-slide-ed #q-s-sub { min-height: 56px; }
+  #q-slide-ed .row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  #q-slide-ed .hint { font-size: 12px; color: rgba(250,241,226,0.62); }
   .q-tiles { display: flex; justify-content: space-between; padding: 6px 16px 0; }
   .q-tile { width: 64px; text-align: center; font-size: 11px; line-height: 12px; font-weight: 600; position: relative; }
   .q-tile .m { width: 64px; height: 48px; border-radius: 8px; overflow: hidden; background: #2c1836; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
-  .q-tile .m img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .q-tile .m img, .q-tile .m canvas { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .q-tiles { gap: 14px; justify-content: flex-start; }
+  .q-tile { border: 0; background: none; color: inherit; padding: 0; font-family: inherit; }
   .q-tile .m.none { border: 1.5px dashed rgba(250,241,226,0.3); background: transparent; font-size: 10px; font-weight: 400; color: rgba(250,241,226,0.62); padding: 0 4px; }
   .q-tile.on .m { outline: 2px solid #f29bd0; outline-offset: 2px; }
   .q-tile .tick { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border-radius: 9px; background: #f29bd0; color: #3a1150; display: flex; align-items: center; justify-content: center; font-size: 11px; }
@@ -365,10 +372,17 @@
       <div class="q-bar"><button id="q-cancel" type="button">Cancel</button>Edit post</div>
       <img id="q-prev" alt="" hidden>
       <div id="q-slides" hidden>
-        <div class="q-lab">Slides<span>Coming soon</span></div>
-        <div id="q-thumbs" class="q-th-row q-soon"></div>
-        <div class="q-lab">Series look<span>Coming soon</span></div>
-        <div id="q-tiles" class="q-tiles q-soon"></div>
+        <div class="q-lab">Slides<span id="q-slides-note"></span></div>
+        <div id="q-thumbs" class="q-th-row"></div>
+        <div id="q-slide-ed" hidden>
+          <label for="q-s-title">Slide <b id="q-s-n"></b> words</label>
+          <textarea id="q-s-title" maxlength="1000"></textarea>
+          <label for="q-s-sub">Second line</label>
+          <textarea id="q-s-sub" maxlength="1000"></textarea>
+          <div class="row"><button id="q-s-del" class="quiet-btn small-btn" type="button">Delete this slide</button><span id="q-s-del-hint" class="hint"></span></div>
+        </div>
+        <div id="q-look-lab" class="q-lab">Series look<span id="q-look-note"></span></div>
+        <div id="q-tiles" class="q-tiles"></div>
       </div>
       <div class="q-fields">
         <label for="q-caption">Caption</label>
@@ -1865,7 +1879,7 @@ $('reel-back').addEventListener('click', () => openTrial(reelListScroll));
 const Q_FILTERS = [['to_decide', 'To decide', true], ['needs_you', 'Needs you', true], ['trial', 'Trial', true], ['feed', 'Feed', true], ['story', 'Story', true], ['tiktok', 'TikTok', true], ['posted', 'Posted', false]];
 const Q_DEST_NAME = { 'ig-story': 'Story', 'tiktok': 'TikTok' };
 const Q_KIND_NAME = { carousel: 'Carousel', image: 'Image', reel: 'Reel' };
-const Q_SERIES = ['Earn more, work less', 'AI-powered Freedom', 'Prove Muse Wrong', 'Muse is here']; // series ids in the v2 mockup (EDIT-CONTROLS.md); none can be applied from here yet
+const Q_LOOKS = [['photo', 'Photo'], ['dark', 'Dark']]; // the two looks the editor has (CONCEPT_LOOKS on the Worker); no new look is minted here
 const Q_SVG = (d, w) => '<svg width="' + (w || 22) + '" height="' + (w || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
 const Q_ICON = {
   hold: Q_SVG('<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>'),
@@ -2066,7 +2080,7 @@ async function qLoad(keepIdx) {
   if (tok !== qTok) return;
   if (!r.ok) { say('err', r.setup ? readyFailText({ setup: true }).replace('your drafts', 'the queue') : qFailText(r)); return; }
   clearMsg($('q-msg'));
-  q.items = Array.isArray(r.data.items) ? r.data.items : []; q.counts = r.data.counts || {}; q.publishers = Array.isArray(r.data.publishers) ? r.data.publishers : null;
+  q.items = Array.isArray(r.data.items) ? r.data.items.map(qBust) : []; q.counts = r.data.counts || {}; q.publishers = Array.isArray(r.data.publishers) ? r.data.publishers : null;
   qBadge();
   qRender(keepIdx);
 }
@@ -2084,7 +2098,7 @@ function openQueue() {
 }
 function qApply(item) { // Q8: the card changes in place from the route's reply; nothing is removed under her thumb
   const i = q.items.findIndex(x => x.id === item.id); if (i < 0) return;
-  q.items[i] = item;
+  qBust(item); q.items[i] = item;
   const old = $('q-cards').querySelector('.q-card[data-id="' + CSS.escape(item.id) + '"]');
   if (old) { const fresh = qCardEl(item); old.replaceWith(fresh); const u = qBlobs.get(item.id); if (u && u !== 'pending') { qVid(fresh, u); const w = fresh.querySelector('.q-wait'); if (w) w.hidden = true; if (i === q.idx) qPlay(fresh, true); } }
   qSync();
@@ -2125,58 +2139,172 @@ async function qAct(id, act, btn) {
   if (r.status === 409 && r.data.error === 'no-publisher') { const it = qItem(id); if (it) { it.noPubDest = r.data.dest || []; qApply(it); } say('warn', 'No auto-poster yet for ' + (r.data.dest || []).map(d => Q_DEST_NAME[d] || d).join(' and ')); return; }
   say('err', qFailText(r));
 }
+// ---- Edit post: slides and look, reusing the editor's own drawing (drawInto / renderAllPngs / slideText) ----
+// The editor's functions read the page-level cards / look / type globals. While the sheet is open they hold this post's slides; qLeave puts the editor's own back.
+let qw = null, qSaved = null, qChain = Promise.resolve(), qRtok = 0, qPtok = 0, qDebounce = 0;
+const qBust = it => { if (it && it.media && Array.isArray(it.media.slides)) it.media.slides = it.media.slides.map(u => u.split('?')[0] + '?v=' + encodeURIComponent(it.version || '')); return it; }; // a new version has new pictures at the same address
+const qSig = () => JSON.stringify([look, cards.map(c => [c.kicker, c.num, c.title, c.sub, c.swipe, c.photo])]);
+const qSlidesDirty = () => !!qw && qSig() !== qw.orig;
+const qJob = fn => (qChain = qChain.then(fn, fn).catch(() => {}));
+function qEnter(it) {
+  qLeave();
+  const dv = it.deck;
+  qSaved = { cards, look, type, meta, onePhoto, onePhotoStyle };
+  cards = dv.slides.map(s => norm({ kicker: s.kicker, num: s.num, title: s.title, sub: s.sub, swipe: s.swipe, photo: s.photo ? albumUrl(s.photo) : '' }));
+  look = lookOf(dv.look); type = 'words'; meta = { evidence: '', pending: null, conceptId: dv.conceptId, ref: null };
+  onePhoto = readOnePhoto(); onePhotoStyle = readOneStyle(); // the same per-post choice the editor keeps on this device
+  qw = { id: it.id, orig: qSig(), sel: 0, touched: false, tmp: document.createElement('canvas') };
+}
+function qLeave() {
+  if (qSaved) { ({ cards, look, type, meta, onePhoto, onePhotoStyle } = qSaved); qSaved = null; }
+  qw = null; qRtok++; qPtok++;
+}
+function qCloseSheet() { $('q-sheet').hidden = true; qEditId = null; qLeave(); }
+function qThumbs() {
+  const th = $('q-thumbs'); th.innerHTML = '';
+  const it = qItem(qEditId), sl = (it && it.media && it.media.slides) || [];
+  const live = !!(qw && (qw.touched || qSlidesDirty()));
+  const n = qw ? cards.length : sl.length;
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'th' + (qw && qw.sel === i ? ' on' : ''); b.setAttribute('aria-label', 'Slide ' + (i + 1));
+    if (live) { const cv = document.createElement('canvas'); cv.width = 104; cv.height = 130; b.appendChild(cv); } else { const im = document.createElement('img'); im.alt = ''; if (sl[i]) im.src = workerBase() + sl[i]; b.appendChild(im); }
+    const num = document.createElement('i'); num.textContent = String(i + 1); b.appendChild(num);
+    if (qw) b.addEventListener('click', () => qSelect(i));
+    th.appendChild(b);
+  }
+}
+function qSelect(i) {
+  if (!qw) return; qw.sel = i;
+  [...$('q-thumbs').children].forEach((b, k) => b.classList.toggle('on', k === i));
+  $('q-slide-ed').hidden = false; $('q-s-n').textContent = String(i + 1);
+  $('q-s-title').value = cards[i].title; $('q-s-sub').value = cards[i].sub;
+  const can = cards.length > 2; $('q-s-del').disabled = !can; $('q-s-del-hint').textContent = can ? '' : 'A post needs at least 2 slides.';
+  qPreview(i);
+}
+function qPreview(i) { // the big picture is what will post: the stored picture until she changes something, then the editor's own drawing of it
+  const prev = $('q-prev'), it = qItem(qEditId); if (!it) return;
+  if (!qw || !(qw.touched || qSlidesDirty())) { const u = (it.media.slides || [])[i]; if (u) prev.src = workerBase() + u; return; }
+  const tok = ++qPtok;
+  qJob(async () => { if (tok !== qPtok || !qw) return; const r = await drawInto(qw.tmp, i); if (r && tok === qPtok && qw) prev.src = qw.tmp.toDataURL('image/jpeg', 0.85); });
+}
+function qDrawAll() { // thumbnails and look previews, one drawing at a time (the editor's drawing reads the page-level look)
+  if (!qw) return; qw.touched = true;
+  const tok = ++qRtok;
+  qThumbs();
+  const sel = qw.sel;
+  qJob(async () => {
+    if (tok !== qRtok || !qw) return;
+    const cvs = [...$('q-thumbs').querySelectorAll('canvas')];
+    for (let i = 0; i < cvs.length; i++) { if (tok !== qRtok || !qw) return; const r = await drawInto(qw.tmp, i); if (r && tok === qRtok && cvs[i]) cvs[i].getContext('2d').drawImage(qw.tmp, 0, 0, 104, 130); }
+    if (tok !== qRtok || !qw) return;
+    const r = await drawInto(qw.tmp, Math.min(sel, cards.length - 1)); if (r && tok === qRtok && qw) $('q-prev').src = qw.tmp.toDataURL('image/jpeg', 0.85);
+    await qLookTiles(tok);
+  });
+}
+async function qLookTiles(tok) {
+  const tiles = [...$('q-tiles').querySelectorAll('.q-tile')], keep = look;
+  try {
+    for (const t of tiles) {
+      if (tok !== qRtok || !qw) return;
+      look = t.dataset.look; const r = await drawInto(qw.tmp, 0); look = keep;
+      const m = t.querySelector('.m'), cv = m.querySelector('canvas'); if (r && cv) cv.getContext('2d').drawImage(qw.tmp, 0, 0, cv.width, cv.height);
+    }
+  } finally { look = keep; }
+}
+function qLookRow() {
+  const tl = $('q-tiles'); tl.innerHTML = '';
+  Q_LOOKS.forEach(([k, name]) => {
+    const t = document.createElement('button'); t.type = 'button'; t.className = 'q-tile' + (look === k ? ' on' : ''); t.dataset.look = k; t.setAttribute('aria-pressed', String(look === k));
+    const m = document.createElement('div'); m.className = 'm'; const cv = document.createElement('canvas'); cv.width = 128; cv.height = 96; m.appendChild(cv); t.appendChild(m);
+    t.appendChild(document.createTextNode(name));
+    if (look === k) { const tk = document.createElement('span'); tk.className = 'tick'; tk.textContent = '✓'; t.appendChild(tk); }
+    t.addEventListener('click', () => { if (look === k) return; look = k; qw.touched = true; qLookRow(); qDrawAll(); qSync2(); });
+    tl.appendChild(t);
+  });
+}
+function qSync2() { // slide words and look changed: the Save button follows
+  const ok = !qw || cards.every(c => c.title.trim());
+  $('q-save').disabled = !qSheetDirty() || !ok;
+  if (!ok) { const m = $('q-sheet-msg'); m.className = 'msg err'; m.textContent = 'Every slide needs words in its first box.'; } else if ($('q-sheet-msg').textContent === 'Every slide needs words in its first box.') { $('q-sheet-msg').className = 'msg'; $('q-sheet-msg').textContent = ''; }
+}
 function qOpenSheet(id) {
   const it = qItem(id); if (!it) return;
-  qEditId = id;
+  qEditId = id; qLeave();
   $('q-caption').value = it.caption || ''; $('q-note').value = ''; $('q-sheet-msg').className = 'msg'; $('q-sheet-msg').textContent = '';
   const feed = (it.dest || []).includes('ig-feed');
   $('q-aop-row').hidden = !feed; $('q-aop').checked = feed; // ticked by default (spec Q6): the Worker view cannot tell unset from false
   const sl = (it.media && it.media.slides) || [];
   const prev = $('q-prev'); prev.hidden = sl.length === 0; if (sl.length) prev.src = workerBase() + sl[0];
   $('q-slides').hidden = sl.length === 0;
-  const th = $('q-thumbs'); th.innerHTML = '';
-  sl.forEach(u => { const im = document.createElement('img'); im.alt = ''; im.src = workerBase() + u; th.appendChild(im); });
-  const add = document.createElement('div'); add.className = 'add'; add.textContent = '+'; th.appendChild(add);
-  const tl = $('q-tiles'); tl.innerHTML = '';
-  const asMade = document.createElement('div'); asMade.className = 'q-tile on'; asMade.innerHTML = '<div class="m"></div>As made<span class="tick">✓</span>';
-  if (sl.length) { const im = document.createElement('img'); im.alt = ''; im.src = workerBase() + sl[0]; asMade.querySelector('.m').appendChild(im); }
-  tl.appendChild(asMade);
-  Q_SERIES.forEach((name, i) => { const t = document.createElement('div'); t.className = 'q-tile'; const m = document.createElement('div'); m.className = 'm none'; m.textContent = i === 0 ? 'Coming soon' : 'No look yet'; t.appendChild(m); t.appendChild(document.createTextNode(name)); tl.appendChild(t); });
+  const editable = !!(it.deck && it.deck.editable && it.deck.slides.length === sl.length);
+  $('q-slide-ed').hidden = true; $('q-look-lab').hidden = !editable; $('q-tiles').hidden = !editable;
+  $('q-slides-note').textContent = sl.length ? (editable ? 'Tap a slide to change its words. Saving needs a connection.' : 'Only the caption can be edited on this post. Use the box below to ask for a picture change.') : '';
+  if (sl.length && editable) { qEnter(it); qLookRow(); }
+  qThumbs();
   $('q-save').disabled = true; $('q-sheet').hidden = false; $('q-sheet-in').scrollTop = 0;
 }
-function qSheetDirty() { const it = qItem(qEditId); return !!it && ($('q-caption').value.trim() !== (it.caption || '').trim() || $('q-note').value.trim().length > 0); }
-['q-caption', 'q-note', 'q-aop'].forEach(i => $(i).addEventListener('input', () => { $('q-save').disabled = !qSheetDirty(); }));
-$('q-cancel').addEventListener('click', () => { $('q-sheet').hidden = true; qEditId = null; });
+function qSheetDirty() { const it = qItem(qEditId); return !!it && ($('q-caption').value.trim() !== (it.caption || '').trim() || $('q-note').value.trim().length > 0 || qSlidesDirty()); }
+['q-caption', 'q-note', 'q-aop'].forEach(i => $(i).addEventListener('input', () => { qSync2(); }));
+['q-s-title', 'q-s-sub'].forEach(i => $(i).addEventListener('input', () => {
+  if (!qw) return; const c = cards[qw.sel]; c.title = $('q-s-title').value; c.sub = $('q-s-sub').value; qw.touched = true; qSync2();
+  clearTimeout(qDebounce); qDebounce = setTimeout(() => qDrawAll(), 250);
+}));
+$('q-s-del').addEventListener('click', () => {
+  if (!qw || cards.length <= 2) return;
+  cards.splice(qw.sel, 1); qw.sel = Math.min(qw.sel, cards.length - 1); qw.touched = true;
+  qDrawAll(); qSelect(qw.sel); qSync2();
+});
+$('q-cancel').addEventListener('click', () => {
+  if (qSheetDirty() && !confirm('Discard your changes?')) return;
+  qCloseSheet();
+});
 $('q-save').addEventListener('click', async () => {
   const it = qItem(qEditId); if (!it || qBusy) return;
   const msg = $('q-sheet-msg'); const cap = $('q-caption').value.trim(), note = $('q-note').value.trim();
   const feed = (it.dest || []).includes('ig-feed');
-  qBusy = true; $('q-save').disabled = true; msg.className = 'msg';
+  const post = async (b, route) => { let r; try { r = await api('/api/queue/' + encodeURIComponent(it.id) + '/' + (route || 'edit'), 'POST', b); } catch (e) { r = { status: 0, ok: false, data: {} }; } return r; };
+  const stay = text => { qBusy = false; $('q-save').disabled = false; msg.className = 'msg err'; msg.textContent = text; };
+  const needsNet = qSlidesDirty() || cap !== (it.caption || '').trim() || !!note;
+  if (needsNet && typeof navigator !== 'undefined' && navigator.onLine === false) { msg.className = 'msg err'; msg.textContent = 'You are offline. Saving needs a connection. Your changes are kept here until you are back online.'; return; }
+  qBusy = true; $('q-save').disabled = true; msg.className = 'msg'; msg.textContent = '';
   let last = null;
-  const post = async b => { let r; try { r = await api('/api/queue/' + encodeURIComponent(it.id) + '/edit', 'POST', b); } catch (e) { r = { status: 0, ok: false, data: {} }; } return r; };
+  if (qSlidesDirty()) { // the posted pictures must match the words: draw them with the editor's own renderer, send words and pictures together
+    msg.className = 'msg ok'; msg.textContent = 'Getting your slides ready...';
+    let images;
+    try { images = await renderAllPngs(); } catch (e) { return stay(e.message || 'Could not draw the slides. Nothing was saved.'); }
+    const n = null;
+    const body = { slides: cards.map((c, i) => ({ n: i + 1, text: slideText(c, i, n) })), images, look, deck: { slides: cards.map(c => ({ kicker: c.kicker, num: c.num, title: c.title, sub: c.sub, swipe: c.swipe, photo: guidOf(c.photo) || '' })) } };
+    if (feed) body.approveOnPass = $('q-aop').checked;
+    const r = await post(body, 'slides');
+    if (!r.ok) {
+      if (r.status === 422) { msg.className = 'msg err'; msg.textContent = 'These words are not postable yet:'; const ul = document.createElement('ul'); (r.data.reasons || []).forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); msg.appendChild(ul); qBusy = false; $('q-save').disabled = false; return; }
+      return stay(r.status ? 'Could not save the slides: ' + failText(r) + '. Nothing was changed.' : 'Could not reach the server. Nothing was saved; your changes are still here.');
+    }
+    last = r.data.item; qw.orig = qSig(); msg.className = 'msg'; msg.textContent = '';
+  }
   if (cap !== (it.caption || '').trim()) {
     const b = { caption: cap }; if (feed) b.approveOnPass = $('q-aop').checked;
     const r = await post(b);
-    if (!r.ok) { qBusy = false; $('q-save').disabled = false; if (r.status === 422) { msg.className = 'msg err'; msg.textContent = 'This caption did not pass the copy check.'; const ul = document.createElement('ul'); (r.data.reasons || []).forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); msg.appendChild(ul); } else { msg.className = 'msg err'; msg.textContent = r.status === 400 ? failText(r) : qFailText(r); } return; }
+    if (!r.ok) { qBusy = false; $('q-save').disabled = false; if (last) qApply(qBust(last)); if (r.status === 422) { msg.className = 'msg err'; msg.textContent = 'This caption did not pass the copy check.'; const ul = document.createElement('ul'); (r.data.reasons || []).forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); msg.appendChild(ul); } else { msg.className = 'msg err'; msg.textContent = last ? 'The slides were saved, but the caption was not: ' + qFailText(r) : qFailText(r); } return; }
     last = r.data.item;
   }
   if (note && it.decidable) { // SOC-80: a note sends the item back for edits through decide (a caption-only edit stays on the card for a new decision)
     qBusy = false;
-    if (last) qApply(last);
+    if (last) qApply(qBust(last));
     const r = await qDecide(it.id, 'edit', null, note);
     if (!r || !r.ok) { $('q-save').disabled = false; msg.className = 'msg err'; msg.textContent = r && r.status === 409 ? 'This one cannot be sent back right now.' : 'Could not send it back.'; return; }
-    $('q-sheet').hidden = true; qEditId = null;
+    qCloseSheet();
     return;
   }
   if (note) {
     const b = { note }; if (!last && feed) b.approveOnPass = $('q-aop').checked;
     const r = await post(b);
-    if (!r.ok) { qBusy = false; $('q-save').disabled = false; msg.className = 'msg err'; msg.textContent = qFailText(r); if (last) qApply(last); return; }
+    if (!r.ok) { qBusy = false; $('q-save').disabled = false; msg.className = 'msg err'; msg.textContent = qFailText(r); if (last) qApply(qBust(last)); return; }
     last = r.data.item;
   }
   qBusy = false;
-  if (last) qApply(last);
-  $('q-sheet').hidden = true; qEditId = null;
+  if (last) qApply(qBust(last));
+  qCloseSheet();
   qToast('Saved', 'Muse checks it again before it can post.'); qBadgeLoad();
 });
 $('queue-btn').addEventListener('click', openQueue);
