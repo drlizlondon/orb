@@ -32,6 +32,7 @@ const SEED_ICONS = {
   igc: 'https://drlizlondon.github.io/orb/carousel-insta/icon.svg',
   nl: 'https://drlizlondon.github.io/orb/newsletter/icon.svg',
   ideas: 'https://drlizlondon.github.io/orb/ideas/icon.svg',
+  words: 'https://drlizlondon.github.io/orb/words/icon.svg',
 };
 
 export function seedTools(now = Date.now()) {

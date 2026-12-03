@@ -1,0 +1,35 @@
+{
+ "batch": "trial-vibe-2026-12-03",
+ "items": [
+  {
+   "key": "A",
+   "onVideo": [
+    "This is a trial reel",
+    "Instagram's guessing you're my kind of person",
+    "doctor, building AI tools between shifts"
+   ],
+   "caption": "Doctor by day, building AI tools in the gaps. If Instagram's right about us, follow along.\n\nEdit style inspired by @samhampeldesign",
+   "status": "draft"
+  },
+  {
+   "key": "B",
+   "onVideo": [
+    "This is a trial reel",
+    "you're seeing this because Instagram thinks we'd get on",
+    "I'm Lizzie: doctor with big plans, teaching AI to do my admin"
+   ],
+   "caption": "Hi, I'm Lizzie. Big plans for 2027, and AI is doing the admin. Follow if Instagram got this one right.\n\nEdit style inspired by @samhampeldesign",
+   "status": "draft"
+  },
+  {
+   "key": "C",
+   "onVideo": [
+    "This is a trial reel",
+    "a little test: are you my people?",
+    "busy life, big 2027 plans, AI doing the boring bits"
+   ],
+   "caption": "Busy life, big plans, AI doing the boring bits. Sound like you? Follow along.\n\nEdit style inspired by @samhampeldesign",
+   "status": "draft"
+  }
+ ]
+}
