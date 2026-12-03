@@ -8,74 +8,53 @@
 <meta name="apple-mobile-web-app-title" content="Words">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
+  /* SOC-89 amendment 1: a plain sheet, not cards. Off-white page, system font, a thin rule between rows. */
   * { box-sizing: border-box; margin: 0; padding: 0; }
   [hidden] { display: none !important; }
-  body { font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #3a1150; color: #faf1e2; padding: 16px; line-height: 1.4; padding-bottom: 90px; }
-  .col { max-width: 560px; margin: 0 auto; }
-  h1 { font-size: 24px; font-weight: 800; margin: 4px 0 12px; }
-  h2 { font-size: 18px; font-weight: 800; margin: 14px 0 8px; }
-  button { font: inherit; cursor: pointer; }
-  .main-btn { background: #f29bd0; color: #3a1150; border: 2px solid #f29bd0; border-radius: 14px; padding: 12px 18px; font-size: 16px; font-weight: 800; }
-  .quiet-btn { background: transparent; color: #faf1e2; border: 2px solid #f9c9e6; border-radius: 12px; padding: 10px 14px; font-size: 15px; font-weight: 700; }
-  .main-btn:disabled, .quiet-btn:disabled { opacity: .4; cursor: default; }
-  .link-btn { background: none; border: none; color: #f9c9e6; text-decoration: underline; font-size: 15px; padding: 6px 0; }
-  input[type=text], input[type=password], input[type=date], textarea { width: 100%; background: #faf1e2; color: #3a1150; border: 2px solid #f9c9e6; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 16px; margin: 4px 0 8px; }
-  textarea { min-height: 110px; resize: vertical; }
-  label { display: block; font-size: 14px; font-weight: 700; margin-top: 8px; }
-  .hint { font-size: 14px; opacity: .85; margin: 4px 0 8px; }
-  .tabs { display: flex; gap: 8px; margin: 6px 0 12px; }
-  .tab { flex: 1; background: transparent; color: #faf1e2; border: 2px solid #f9c9e6; border-radius: 12px; padding: 10px 6px; font-size: 16px; font-weight: 800; }
-  .tab[aria-selected=true] { background: #f29bd0; color: #3a1150; border-color: #f29bd0; }
-  .msg { padding: 10px 14px; border-radius: 12px; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
-  .msg.ok { background: #faf1e2; color: #3a1150; }
-  .msg.err { background: #ee3f9a; color: #faf1e2; }
-  .card { background: rgba(250,241,226,.1); border: 2px solid #f9c9e6; border-radius: 14px; padding: 12px; margin: 0 0 10px; }
-  .card.closed { opacity: .5; }
-  .card a.title { color: #faf1e2; font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
-  .chip { background: #faf1e2; color: #3a1150; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 800; }
-  .chip.status { background: #f9c9e6; }
-  .meta { font-size: 14px; opacity: .92; overflow-wrap: anywhere; }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-  .box { background: rgba(250,241,226,.08); border: 2px solid #f9c9e6; border-radius: 14px; padding: 12px; margin: 10px 0; }
-  .review { font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; background: #faf1e2; color: #3a1150; border-radius: 10px; padding: 8px 10px; margin: 4px 0 8px; }
-  #toast { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 528px; margin: 0 auto; background: #faf1e2; color: #3a1150; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 800; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
-  #toast button { background: #3a1150; color: #faf1e2; border: none; border-radius: 10px; padding: 8px 14px; font-weight: 800; }
-  .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 12px; }
-  .pick { background: transparent; color: #faf1e2; border: 2px solid #f9c9e6; border-radius: 999px; padding: 8px 14px; font-size: 15px; font-weight: 800; }
-  .pick[aria-pressed=true] { background: #f29bd0; color: #3a1150; border-color: #f29bd0; }
-  .card h3 { font-size: 17px; font-weight: 800; overflow-wrap: anywhere; margin: 2px 0 4px; }
-  .lbl { font-size: 13px; font-weight: 800; opacity: .85; margin-top: 8px; }
-  .body-text { font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .body-text.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-  select { font: inherit; font-size: 15px; background: #faf1e2; color: #3a1150; border: 2px solid #f9c9e6; border-radius: 10px; padding: 8px 10px; }
-  textarea.short { min-height: 70px; }
-  textarea.line { min-height: 48px; margin: 2px 0; }
-  .lines { margin: 4px 0 8px; }
-  .lines .row { background: #faf1e2; color: #3a1150; border-radius: 10px; padding: 8px 10px; margin: 0 0 4px; font-size: 15px; overflow-wrap: anywhere; white-space: pre-wrap; }
-  .edit-line { display: flex; gap: 6px; align-items: flex-start; }
-  .edit-line textarea { flex: 1; }
-  .edit-line .link-btn { flex: none; padding-top: 14px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 17px; background: #fffdf8; color: #222; line-height: 1.4; }
+  .col { max-width: 640px; margin: 0 auto; padding: 0 14px 60px; }
+  #bar { position: sticky; top: 0; z-index: 5; background: #fffdf8; border-bottom: 1px solid #ccc; padding: 10px 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #bar button { font: inherit; font-size: 16px; color: #222; background: #fff; border: 1px solid #999; border-radius: 4px; padding: 8px 12px; cursor: pointer; }
+  #bar button:disabled { color: #aaa; border-color: #ddd; cursor: default; }
+  #bar .copied { font-size: 15px; color: #555; }
+  h1 { font-size: 20px; font-weight: 700; margin: 12px 0 2px; }
+  .grey { font-size: 14px; color: #777; }
+  #say { font-size: 15px; margin: 8px 0; color: #a00; }
+  .row { display: flex; gap: 10px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid #ddd; }
+  .row input[type=checkbox] { flex: none; width: 24px; height: 24px; margin-top: 2px; accent-color: #222; }
+  .row .body { flex: 1; min-width: 0; }
+  .row label.k { display: block; font-weight: 700; margin: 0 0 2px; }
+  .row label.k + textarea + label.k { margin-top: 10px; }
+  textarea { display: block; width: 100%; font: inherit; color: #222; background: transparent; border: 1px solid #ddd; border-radius: 3px; padding: 6px 8px; resize: none; overflow: hidden; min-height: 38px; }
+  textarea:focus { outline: none; border-color: #777; background: #fff; }
+  .state { font-size: 13px; color: #777; min-height: 18px; margin-top: 4px; }
+  .state.err { color: #a00; }
+  #conn { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
+  #conn label { display: block; font-size: 14px; margin-top: 6px; }
+  #conn input { width: 100%; font: inherit; font-size: 16px; padding: 8px; border: 1px solid #999; border-radius: 3px; background: #fff; margin: 3px 0; }
+  #conn button, .link-btn { font: inherit; font-size: 15px; background: none; border: none; color: #555; text-decoration: underline; padding: 6px 0; cursor: pointer; }
 </style>
 </head>
 <body>
+<div id="bar">
+  <button type="button" id="copy-all">Copy all</button>
+  <button type="button" id="select-all">Select all</button>
+  <button type="button" id="delete" disabled>Delete (0)</button>
+  <span id="copied" class="copied" hidden>Copied</span>
+</div>
 <div class="col">
   <h1>Words</h1>
+  <div id="count" class="grey"></div>
   <div id="say" hidden></div>
 
-  <div id="conn" class="box" hidden>
+  <div id="conn" hidden>
     <label for="set-base">Worker address</label>
     <input type="text" id="set-base" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label for="set-token">Access code</label>
     <input type="password" id="set-token" autocomplete="off" placeholder="Paste it again only if it is wrong or missing">
-    <div class="actions"><button class="main-btn" id="set-save" type="button">Save</button><span id="set-state" class="hint"></span></div>
+    <button type="button" id="set-save">Save</button> <span id="set-state" class="grey"></span>
   </div>
-
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tab-waiting" data-tab="waiting" aria-selected="true">Waiting</button>
-    <button class="tab" role="tab" id="tab-approved" data-tab="approved" aria-selected="false">Approved</button>
-  </div>
-  <p class="hint">The words for each reel, before any filming is rendered. Approve them as they are, or edit and save. Your tap reaches the Mac within 15 minutes.</p>
 
   <div id="list"></div>
 
@@ -86,7 +65,8 @@
 'use strict';
 const LS_BASE = 'orb_worker_base';     // the same keys the Instagram, Newsletter and Ideas pages use, so one saved connection serves all
 const LS_TOKEN = 'orb_approve_token';
-const MAX_LINES = 6;                    // SOC-89: the Worker refuses more than 6 on-video lines
+const MAX_LINES = 6;                    // the Worker refuses more than 6 on-video lines
+const SAVE_AFTER_MS = 1500;             // Amendment 1: save on blur, or after 1.5 s of no typing
 const $ = id => document.getElementById(id);
 function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -106,128 +86,146 @@ async function api(path, method, body) {
   try { data = await res.json(); } catch (e) { data = null; }
   return { status: res.status, ok: res.ok, data: data || {} };
 }
+async function call(path, method, body) { try { return await api(path, method, body); } catch (e) { return { status: 0, ok: false, data: { error: e.message } }; } }
 function failText(r) {
   if (r.status === 401 || r.status === 403) return 'The access code on this phone is wrong or old. Paste it again under Settings.';
   return (r.data && (r.data.error || r.data.message)) || ('The server said ' + r.status);
 }
+function say(text) { const el = $('say'); el.textContent = text || ''; el.hidden = !text; }
 
-let batches = [];
-let tab = 'waiting';
-const editing = {};   // "batch|key" -> { lines: [...], caption } while a card is open for editing (kept across the 30 second refresh)
+// rows: id -> { id, batch, key, el, ol, cap, box, state, timer, saved: { lines, caption } }. Order = trial-vibe first, then the rest by batch name.
+const rows = new Map();
+const gone = new Set();   // ids she deleted here: stay hidden even if a refresh arrives before the Mac has applied the drop
+const idOf = (b, k) => b + '|' + k;
+const batchRank = b => (b.indexOf('trial-vibe') === 0 ? 0 : 1);
 
-function say(kind, text) {
-  const el = $('say');
-  if (!text) { el.hidden = true; return; }
-  el.className = 'msg ' + kind; el.textContent = text; el.hidden = false;
+// The words in the boxes right now (unsaved edits included): blank lines dropped, each line trimmed, like what Save sends.
+const linesOf = r => r.ol.value.split('\n').map(l => l.trim()).filter(Boolean);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function fit(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
+const shown = i => (i.pending && i.pending.action === 'edit') ? { lines: i.pending.onVideo, caption: i.pending.caption } : { lines: i.onVideo, caption: i.caption };
+
+function stateText(r, i) {
+  if (i && i.error) return [i.error, true];
+  if (i && i.pending) return ['Saved, waiting for the Mac', false];
+  return ['', false];
 }
-function chip(text, cls) { const s = document.createElement('span'); s.className = 'chip' + (cls ? ' ' + cls : ''); s.textContent = text; return s; }
-function btn(text, cls, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.addEventListener('click', fn); return b; }
-function lbl(text) { const d = document.createElement('div'); d.className = 'lbl'; d.textContent = text; return d; }
-const idOf = (b, i) => b + '|' + i.key;
+function setState(r, text, isErr) { r.state.textContent = text; r.state.className = 'state' + (isErr ? ' err' : ''); }
 
-// What the card shows and says. A waiting change shows the words she sent, so she sees what she did.
-function stateOf(i) {
-  const p = i.pending;
-  if (p && p.action === 'approve') return 'Approved, waiting for the Mac';
-  if (p && p.action === 'edit') return 'Edited, waiting for the Mac';
-  return i.status === 'approved' ? 'Approved' : 'Waiting for you';
-}
-const shownLines = i => (i.pending && i.pending.action === 'edit') ? i.pending.onVideo : i.onVideo;
-const shownCaption = i => (i.pending && i.pending.action === 'edit') ? i.pending.caption : i.caption;
-
-function editCard(b, i, el) {
-  const id = idOf(b, i), st = editing[id];
-  el.appendChild(lbl('On the video'));
-  const box = document.createElement('div'); box.className = 'lines';
-  st.lines.forEach((line, n) => {
-    const row = document.createElement('div'); row.className = 'edit-line';
-    const ta = document.createElement('textarea'); ta.className = 'line'; ta.value = line; ta.setAttribute('aria-label', 'Line ' + (n + 1));
-    ta.addEventListener('input', () => { st.lines[n] = ta.value; });
-    row.appendChild(ta);
-    if (st.lines.length > 1) row.appendChild(btn('Remove', 'link-btn', () => { st.lines.splice(n, 1); render(); }));
-    box.appendChild(row);
-  });
-  el.appendChild(box);
-  if (st.lines.length < MAX_LINES) el.appendChild(btn('Add line', 'link-btn', () => { st.lines.push(''); render(); }));
-  el.appendChild(lbl('Caption'));
-  const cap = document.createElement('textarea'); cap.value = st.caption; cap.setAttribute('aria-label', 'Caption');
-  cap.addEventListener('input', () => { st.caption = cap.value; });
-  el.appendChild(cap);
-  const acts = document.createElement('div'); acts.className = 'actions';
-  acts.appendChild(btn('Save', 'main-btn', () => saveEdit(b, i)));
-  acts.appendChild(btn('Cancel', 'quiet-btn', () => { delete editing[id]; render(); }));
-  el.appendChild(acts);
+function makeRow(b, i) {
+  const id = idOf(b, i.key);
+  const el = document.createElement('div'); el.className = 'row'; el.dataset.id = id;
+  const box = document.createElement('input'); box.type = 'checkbox'; box.setAttribute('aria-label', 'Select ' + id);
+  const body = document.createElement('div'); body.className = 'body';
+  const l1 = document.createElement('label'); l1.className = 'k'; l1.textContent = 'On the video:'; l1.htmlFor = 'ol-' + id;
+  const ol = document.createElement('textarea'); ol.id = 'ol-' + id; ol.rows = 1; ol.setAttribute('aria-label', 'On the video');
+  const l2 = document.createElement('label'); l2.className = 'k'; l2.textContent = 'Caption:'; l2.htmlFor = 'cap-' + id;
+  const cap = document.createElement('textarea'); cap.id = 'cap-' + id; cap.rows = 1; cap.setAttribute('aria-label', 'Caption');
+  const state = document.createElement('div'); state.className = 'state';
+  body.append(l1, ol, l2, cap, state);
+  el.append(box, body);
+  const r = { id, batch: b, key: i.key, el, ol, cap, box, state, timer: 0, saved: null };
+  const touch = () => { fit(ol); fit(cap); clearTimeout(r.timer); r.timer = setTimeout(() => save(r), SAVE_AFTER_MS); };
+  ol.addEventListener('input', touch); cap.addEventListener('input', touch);
+  ol.addEventListener('blur', () => save(r)); cap.addEventListener('blur', () => save(r));
+  box.addEventListener('change', updateBar);
+  return r;
 }
 
-function card(b, i) {
-  const el = document.createElement('div');
-  el.className = 'card'; el.dataset.id = idOf(b, i);
-  const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = b; el.appendChild(meta);
-  const h = document.createElement('h3'); h.textContent = 'Reel ' + i.key; el.appendChild(h);
-  const chips = document.createElement('div'); chips.className = 'chips'; chips.appendChild(chip(stateOf(i), 'status')); el.appendChild(chips);
-  if (i.error) { const m = document.createElement('div'); m.className = 'msg err'; m.textContent = i.error; el.appendChild(m); }
-  if (editing[idOf(b, i)]) { editCard(b, i, el); return el; }
-  el.appendChild(lbl('On the video'));
-  const lines = document.createElement('div'); lines.className = 'lines';
-  for (const l of shownLines(i)) { const r = document.createElement('div'); r.className = 'row'; r.textContent = l; lines.appendChild(r); }
-  el.appendChild(lines);
-  el.appendChild(lbl('Caption'));
-  const cap = document.createElement('div'); cap.className = 'review'; cap.textContent = shownCaption(i); el.appendChild(cap);
-  if (!i.pending) {
-    const acts = document.createElement('div'); acts.className = 'actions';
-    if (i.status !== 'approved') acts.appendChild(btn('Approve', 'main-btn', () => approve(b, i)));
-    acts.appendChild(btn('Edit', 'quiet-btn', () => { editing[idOf(b, i)] = { lines: i.onVideo.slice(), caption: i.caption }; render(); }));
-    el.appendChild(acts);
+function fill(r, i) {
+  const s = shown(i);
+  r.saved = { lines: s.lines.slice(), caption: s.caption };
+  if (document.activeElement !== r.ol && !r.dirty) r.ol.value = s.lines.join('\n');
+  if (document.activeElement !== r.cap && !r.dirty) r.cap.value = s.caption;
+  const [t, e] = stateText(r, i); if (!r.busy) setState(r, t, e);
+}
+
+async function save(r) {
+  clearTimeout(r.timer);
+  if (gone.has(r.id)) return;
+  const lines = linesOf(r), caption = r.cap.value;
+  if (r.saved && same(lines, r.saved.lines) && caption === r.saved.caption) { r.dirty = false; return; }
+  if (!lines.length || lines.length > MAX_LINES) { r.dirty = true; setState(r, lines.length ? 'At most ' + MAX_LINES + ' lines on the video.' : 'The video needs at least one line.', true); return; }
+  r.dirty = true; r.busy = true;
+  const res = await call('/api/words/op', 'POST', { batch: r.batch, key: r.key, action: 'edit', onVideo: lines, caption });
+  r.busy = false;
+  if (!res.ok) { setState(r, 'Did not save. ' + failText(res), true); return; }
+  const item = res.data.item;
+  // she may have typed more while this was in flight: only call it clean if the boxes still match what was sent
+  r.dirty = !(same(linesOf(r), lines) && r.cap.value === caption);
+  r.saved = { lines, caption };
+  setState(r, 'Saved, waiting for the Mac', false);
+  if (r.dirty) save(r);
+}
+
+function sheetText() {
+  return [...rows.values()].filter(r => !gone.has(r.id))
+    .map(r => 'On the video:\n' + linesOf(r).join('\n') + '\n\nCaption:\n' + r.cap.value).join('\n\n\n');
+}
+async function copyAll() {
+  const text = sheetText();
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+  if (!ok) { // older phones and some webviews: the select-and-copy route
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (e) {} t.remove();
   }
-  return el;
+  if (!ok) { say('Could not copy. Select the text yourself instead.'); return; }
+  say('');
+  const c = $('copied'); c.hidden = false; clearTimeout(copyAll.t); copyAll.t = setTimeout(() => { c.hidden = true; }, 2000);
 }
 
-const isWaiting = i => i.status !== 'approved' || !!i.pending;
-function render() {
-  let waiting = 0, approved = 0;
-  const rows = [];
-  for (const b of batches) for (const i of b.items) { if (isWaiting(i)) waiting++; else approved++; rows.push([b.batch, i]); }
-  $('tab-waiting').textContent = 'Waiting ' + waiting;
-  $('tab-approved').textContent = 'Approved ' + approved;
-  $('tab-waiting').setAttribute('aria-selected', tab === 'waiting' ? 'true' : 'false');
-  $('tab-approved').setAttribute('aria-selected', tab === 'approved' ? 'true' : 'false');
-  const box = $('list'); box.textContent = '';
-  const list = rows.filter(([, i]) => tab === 'waiting' ? isWaiting(i) : !isWaiting(i));
-  if (!list.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = rows.length ? (tab === 'waiting' ? 'Nothing waiting for you.' : 'Nothing approved yet.') : 'No reel words yet.'; box.appendChild(p); }
-  for (const [b, i] of list) box.appendChild(card(b, i));
+const visible = () => [...rows.values()].filter(r => !gone.has(r.id));
+const ticked = () => visible().filter(r => r.box.checked);
+function updateBar() {
+  const n = ticked().length, all = visible();
+  $('delete').textContent = 'Delete (' + n + ')'; $('delete').disabled = n === 0;
+  $('select-all').textContent = all.length && n === all.length ? 'Select none' : 'Select all';
+  $('count').textContent = all.length + (all.length === 1 ? ' reel' : ' reels');
+}
+async function deleteTicked() {
+  const pick = ticked();
+  if (!pick.length) return;
+  if (!window.confirm('Delete ' + pick.length + (pick.length === 1 ? ' row?' : ' rows?'))) return;
+  for (const r of pick) { gone.add(r.id); r.el.hidden = true; r.box.checked = false; }
+  updateBar();
+  const results = await Promise.all(pick.map(r => call('/api/words/op', 'POST', { batch: r.batch, key: r.key, action: 'drop' })));
+  let bad = 0;
+  results.forEach((res, n) => { if (!res.ok) { bad++; gone.delete(pick[n].id); pick[n].el.hidden = false; } });
+  if (bad) say(bad + (bad === 1 ? ' row was' : ' rows were') + ' not deleted, so ' + (bad === 1 ? 'it is' : 'they are') + ' back. ' + failText(results.find(x => !x.ok)));
+  else say('');
+  updateBar();
 }
 
-function put(b, item) { const bi = batches.find(x => x.batch === b); const k = bi ? bi.items.findIndex(x => x.key === item.key) : -1; if (k >= 0) bi.items[k] = item; }
-
-async function approve(b, i) {
-  // the hash is the one the Mac gave for the words as shown here; the Mac refuses the approval if the words have changed since
-  let r;
-  try { r = await api('/api/words/op', 'POST', { batch: b, key: i.key, action: 'approve', hash: i.wordsHash }); } catch (e) { r = { status: 0, ok: false, data: { error: e.message } }; }
-  if (!r.ok) { say('err', 'That did not save. ' + failText(r)); return; }
-  say('', ''); put(b, r.data.item); render();
-}
-async function saveEdit(b, i) {
-  const st = editing[idOf(b, i)];
-  const lines = st.lines.map(l => l.trim()), caption = st.caption.trim();
-  if (!lines.length || lines.some(l => !l)) { say('err', 'Every line needs words in it. Remove a line you do not want.'); return; }
-  if (!caption) { say('err', 'The caption cannot be empty.'); return; }
-  let r;
-  try { r = await api('/api/words/op', 'POST', { batch: b, key: i.key, action: 'edit', onVideo: lines, caption }); } catch (e) { r = { status: 0, ok: false, data: { error: e.message } }; }
-  if (!r.ok) { say('err', 'That did not save. ' + failText(r)); return; }
-  say('', ''); delete editing[idOf(b, i)]; put(b, r.data.item); render();
+function sync(batches) {
+  const want = [];
+  for (const b of batches.slice().sort((x, y) => batchRank(x.batch) - batchRank(y.batch) || (x.batch < y.batch ? -1 : x.batch > y.batch ? 1 : 0)))
+    for (const i of b.items) { if (i.status === 'dropped' || gone.has(idOf(b.batch, i.key))) continue; want.push([b.batch, i]); }
+  const list = $('list'), keep = new Set();
+  let prev = null;
+  for (const [b, i] of want) {
+    const id = idOf(b, i.key); keep.add(id);
+    let r = rows.get(id);
+    if (!r) { r = makeRow(b, i); rows.set(id, r); }
+    fill(r, i);
+    if (r.el.parentNode !== list || r.el.previousSibling !== prev) list.insertBefore(r.el, prev ? prev.nextSibling : list.firstChild);
+    prev = r.el;
+    fit(r.ol); fit(r.cap);
+  }
+  for (const [id, r] of [...rows]) if (!keep.has(id) && !gone.has(id)) { clearTimeout(r.timer); r.el.remove(); rows.delete(id); }
+  updateBar();
 }
 
 async function load() {
   if (!connected()) { $('conn').hidden = false; $('set-state').textContent = 'Not connected yet.'; return; }
-  let r;
-  try { r = await api('/api/words'); } catch (e) { say('err', 'Could not get the words. ' + e.message); return; }
-  if (!r.ok) { say('err', 'Could not get the words. ' + failText(r)); return; }
-  batches = r.data.batches || [];
-  say('', '');
-  render();
+  const r = await call('/api/words');
+  if (!r.ok) { say('Could not get the words. ' + failText(r)); return; }
+  say(''); sync(r.data.batches || []);
 }
 
-document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
+$('copy-all').addEventListener('click', copyAll);
+$('select-all').addEventListener('click', () => { const all = visible(), on = !(all.length && ticked().length === all.length); for (const r of all) r.box.checked = on; updateBar(); });
+$('delete').addEventListener('click', deleteTicked);
 $('open-settings').addEventListener('click', () => { $('conn').hidden = !$('conn').hidden; $('set-base').value = workerBase(); $('set-state').textContent = connected() ? 'Saved in this browser.' : 'Not connected yet.'; });
 $('set-save').addEventListener('click', () => {
   const b = $('set-base').value.trim(), t = $('set-token').value.trim();
@@ -238,7 +236,7 @@ $('set-save').addEventListener('click', () => {
   if (connected()) { $('conn').hidden = true; load(); }
 });
 
-render();
+updateBar();
 load();
 setInterval(() => { if (!document.hidden && connected()) load(); }, 30000);
 </script>

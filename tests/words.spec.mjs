@@ -1,7 +1,8 @@
-// SOC-89 acceptance (Words page): Playwright at 390 px against a local static server and a stubbed Worker.
+// SOC-89 amendment 1 acceptance (Words sheet): Playwright at 390 px against a local static server and a stubbed Worker.
 // The live Worker is never called. Run: node tests/words.spec.mjs
 // (Playwright is not an Orb dependency; set PLAYWRIGHT_DIR to a node_modules that has it, and CHROMIUM_PATH if the default browser is missing.)
-// WORDS_SHOT=/path/words-390.png also saves the 390 px picture of the Waiting tab.
+// WORDS_SHOT=/path/sheet-390.png saves the 390 px picture of the top of the sheet (real batch data only, one row ticked).
+// WORDS_SHEET=/path/WORDS-SHEET-2026-12-03.md also checks Copy all against the chat sheet file byte for byte.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,21 +17,15 @@ const require = createRequire(import.meta.url);
 const pwDir = process.env.PLAYWRIGHT_DIR || '/Users/lizzie/colourpuzzle/node_modules';
 const { chromium } = require(path.join(pwDir, 'playwright'));
 const TOKEN = 'test-token-not-real-0089'; // fake, test only
-
-// Same recipe as scripts/social/reel-copy.mjs wordsHash, so the fixture hashes look like the Mac's.
-const wordsHash = (lines, caption) => crypto.createHash('sha256').update(JSON.stringify({ lines, caption })).digest('hex').slice(0, 16);
-const trial = JSON.parse(fs.readFileSync(path.join(here, 'fixtures', 'words-trial-vibe.json'), 'utf8')); // a verbatim copy of the real batch
-const mk = (x, extra = {}) => ({ key: x.key, onVideo: x.onVideo, caption: x.caption, status: x.status, wordsHash: wordsHash(x.onVideo, x.caption), rev: 0, ...extra });
-const FIXTURE = () => [
-  { batch: trial.batch, items: trial.items.map((x) => mk(x)) },
-  { batch: 'test-states', items: [
-    mk({ key: 'P', onVideo: ['test line 1'], caption: 'test caption P', status: 'draft' }, { pending: { action: 'approve', hash: 'x', at: '2026-12-03T10:00:00Z', rev: 1 }, rev: 1 }),
-    mk({ key: 'E', onVideo: ['test old line'], caption: 'test old caption', status: 'draft' }, { pending: { action: 'edit', onVideo: ['test new line'], caption: 'test new caption', at: '2026-12-03T10:00:00Z', rev: 1 }, rev: 1 }),
-    mk({ key: 'R', onVideo: ['test line R'], caption: 'test caption R', status: 'draft' }, { error: 'The words changed after you looked, so nothing was approved. Look again, then approve.' }),
-    mk({ key: 'D', onVideo: ['test line D'], caption: 'test caption D', status: 'approved' }),
-    mk({ key: 'S', onVideo: ['test s1', 'test s2', 'test s3', 'test s4', 'test s5', 'test s6'], caption: 'test caption S', status: 'draft' }),
-  ] },
-];
+const trial = JSON.parse(fs.readFileSync(path.join(here, 'fixtures', 'words-trial-vibe.json'), 'utf8')); // verbatim copies of the real batch files
+const hooks = JSON.parse(fs.readFileSync(path.join(here, 'fixtures', 'words-hooks.json'), 'utf8'));
+const mk = (x, extra = {}) => ({ key: x.key, onVideo: x.onVideo, caption: x.caption, status: x.status || 'draft', rev: 0, ...extra });
+const REAL = () => [{ batch: hooks.batch, items: hooks.items.map((x) => mk(x)) }, { batch: trial.batch, items: trial.items.map((x) => mk(x)) }]; // hooks listed first on purpose: the page puts trial-vibe on top
+const TWO = () => [{ batch: 'test-two', items: [
+  mk({ key: 'a', onVideo: ['test line 1', 'test line 2'], caption: 'test caption\n\nsecond paragraph' }),
+  mk({ key: 'b', onVideo: ['test line 3'], caption: '' }),
+] }];
+const sheetOf = (batches) => batches.flatMap((b) => b.items).map((x) => `On the video:\n${x.onVideo.join('\n')}\n\nCaption:\n${x.caption}`).join('\n\n\n');
 let batches, ops;
 const stub = http.createServer((req, res) => {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization, Content-Type', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS' };
@@ -40,12 +35,13 @@ const stub = http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => { body += c; });
   req.on('end', () => {
-    if (req.method === 'GET' && req.url === '/api/words') return send(200, { ok: true, batches });
+    if (req.method === 'GET' && req.url === '/api/words') return send(200, { ok: true, batches: batches.map((b) => ({ ...b, items: b.items.filter((i) => i.status !== 'dropped') })) });
     if (req.method === 'POST' && req.url === '/api/words/op') {
       const b = JSON.parse(body); ops.push(b);
       const item = batches.find((x) => x.batch === b.batch).items.find((i) => i.key === b.key);
       item.rev += 1; delete item.error;
-      item.pending = { action: b.action, ...(b.action === 'edit' ? { onVideo: b.onVideo, caption: b.caption } : { hash: b.hash }), at: 'now', rev: item.rev };
+      if (b.action === 'drop') item.status = 'dropped';
+      item.pending = { action: b.action, ...(b.action === 'edit' ? { onVideo: b.onVideo, caption: b.caption } : {}), at: 'now', rev: item.rev };
       return send(200, { ok: true, item });
     }
     send(404, { ok: false, error: 'not found' });
@@ -66,84 +62,129 @@ const BASE = `http://127.0.0.1:${stubPort}`;
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 let failed = 0;
-async function t(name, fn, { token = TOKEN, noBase = false } = {}) {
-  batches = FIXTURE(); ops = [];
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+async function t(name, fn, { token = TOKEN, noBase = false, data = REAL } = {}) {
+  batches = data(); ops = [];
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.addInitScript(([b, k, nb]) => { try { if (!nb) { localStorage.setItem('orb_worker_base', b); if (k) localStorage.setItem('orb_approve_token', k); } } catch (e) {} }, [BASE, token, noBase]);
   const page = await ctx.newPage();
   const hosts = new Set();
   page.on('request', (r) => { const u = new URL(r.url()); if (u.protocol.startsWith('http')) hosts.add(u.host); });
   page.on('pageerror', (e) => { throw e; });
   await page.goto(`http://127.0.0.1:${pagePort}/words/`);
-  await page.waitForTimeout(250);
-  try { await fn(page, hosts); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n  ' + (e.stack || e).toString().split('\n').slice(0, 4).join('\n  ')); }
+  await page.waitForTimeout(300);
+  try { await fn(page, hosts); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n  ' + (e.stack || e).toString().split('\n').slice(0, 25).join('\n  ')); }
   await ctx.close();
 }
-const ids = (page) => page.$$eval('#list .card', (els) => els.map((e) => e.dataset.id));
-const card = (b, k) => `#list .card[data-id="${b}|${k}"]`;
-const TB = trial.batch;
+const ids = (page) => page.$$eval('#list .row', (els) => els.filter((e) => !e.hidden).map((e) => e.dataset.id));
+const row = (b, k) => `#list .row[data-id="${b}|${k}"]`;
+const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
+const TB = trial.batch, HB = hooks.batch;
 
-await t('the Waiting tab lists the trial-vibe batch verbatim: lines one per row, caption with its line breaks; only the Worker is called', async (page, hosts) => {
+await t('68 rows load from the real batch files (trial-vibe first, then hooks in key order); only the Worker is called; no Approve button', async (page, hosts) => {
   const got = await ids(page);
-  for (const x of trial.items) assert.ok(got.includes(`${TB}|${x.key}`), x.key);
-  const a = trial.items[0];
-  assert.deepEqual(await page.$$eval(card(TB, 'A') + ' .lines .row', (e) => e.map((x) => x.textContent)), a.onVideo);
-  assert.equal(await page.$eval(card(TB, 'A') + ' .review', (e) => e.textContent), a.caption);
-  const txt = await page.$eval(card(TB, 'A'), (e) => e.innerText);
-  for (const s of ['On the video', 'Caption', 'Waiting for you', 'Approve', 'Edit']) assert.ok(txt.includes(s), s);
+  assert.equal(got.length, 68);
+  assert.deepEqual(got, [...trial.items.map((x) => `${TB}|${x.key}`), ...hooks.items.map((x) => `${HB}|${x.key}`)]);
+  assert.equal(await page.textContent('#count'), '68 reels');
+  assert.equal((await page.$$('button:has-text("Approve")')).length, 0);
   assert.deepEqual([...hosts].sort(), [`127.0.0.1:${stubPort}`, `127.0.0.1:${pagePort}`].sort());
-  assert.deepEqual(await page.$$eval('.tab', (e) => e.map((x) => x.textContent)), ['Waiting 7', 'Approved 1']);
+  const a = trial.items[0];
+  assert.equal(await page.inputValue(row(TB, 'A') + ' textarea[aria-label="On the video"]'), a.onVideo.join('\n'));
+  assert.equal(await page.inputValue(row(TB, 'A') + ' textarea[aria-label="Caption"]'), a.caption);
+  assert.equal(await page.inputValue(row(HB, 'h01') + ' textarea[aria-label="Caption"]'), '');
 });
 
-await t('states are said in words, and the Mac error shows', async (page) => {
-  const state = (k) => page.$eval(card('test-states', k) + ' .chip.status', (e) => e.textContent);
-  assert.equal(await state('P'), 'Approved, waiting for the Mac');
-  assert.equal(await state('E'), 'Edited, waiting for the Mac');
-  assert.equal(await state('R'), 'Waiting for you');
-  assert.ok((await page.$eval(card('test-states', 'R'), (e) => e.innerText)).includes('nothing was approved'));
-  assert.deepEqual(await page.$$eval(card('test-states', 'E') + ' .lines .row', (e) => e.map((x) => x.textContent)), ['test new line'], 'a waiting edit shows the words she sent');
-  assert.equal(await page.$(card('test-states', 'P') + ' button'), null, 'no buttons while a change waits for the Mac');
-  await page.click('#tab-approved');
-  assert.deepEqual(await ids(page), ['test-states|D']);
-  assert.equal(await page.$eval(card('test-states', 'D') + ' .chip.status', (e) => e.textContent), 'Approved');
+await t('Copy all puts the whole sheet on the clipboard in the chat format (68 reels), and shows Copied', async (page) => {
+  await page.click('#copy-all');
+  const want = sheetOf([{ items: trial.items }, { items: hooks.items }]);
+  assert.equal(await clip(page), want);
+  assert.equal(await page.$eval('#copied', (e) => !e.hidden), true);
+  assert.equal((want.match(/^On the video:$/gm) || []).length, 68);
+  if (process.env.WORDS_SHEET) assert.equal(want + '\n', fs.readFileSync(process.env.WORDS_SHEET, 'utf8'), 'equals the chat sheet file');
+  await page.waitForTimeout(2200);
+  assert.equal(await page.$eval('#copied', (e) => e.hidden), true, 'Copied goes after 2 s');
 });
 
-await t('Approve posts the right body (batch, key, action, the hash shown) and the card says it is waiting for the Mac', async (page) => {
-  await page.click(card(TB, 'B') + ' button:has-text("Approve")');
+await t('a 2-row fixture: edit a line, then Copy all equals the exact expected string (unsaved edit included)', async (page) => {
+  await page.fill(row('test-two', 'a') + ' textarea[aria-label="On the video"]', 'test edited\ntest line 2');
+  await page.click('#copy-all'); // clicking the button blurs the box too; either way the text is what is in the boxes
+  assert.equal(await clip(page), 'On the video:\ntest edited\ntest line 2\n\nCaption:\ntest caption\n\nsecond paragraph\n\n\nOn the video:\ntest line 3\n\nCaption:\n');
+}, { data: TWO });
+
+await t('an edit saves on blur as one edit op with the right body, and the row says Saved, waiting for the Mac', async (page) => {
+  const ol = row('test-two', 'a') + ' textarea[aria-label="On the video"]';
+  await page.fill(ol, 'test edited\ntest line 2');
+  assert.deepEqual(ops, [], 'nothing sent while typing');
+  await page.click('body', { position: { x: 5, y: 600 } }); // blur
+  await page.waitForTimeout(250);
+  assert.deepEqual(ops, [{ batch: 'test-two', key: 'a', action: 'edit', onVideo: ['test edited', 'test line 2'], caption: 'test caption\n\nsecond paragraph' }]);
+  assert.equal(await page.$eval(row('test-two', 'a') + ' .state', (e) => e.textContent), 'Saved, waiting for the Mac');
+  assert.equal(await page.$eval(row('test-two', 'b') + ' .state', (e) => e.textContent), '');
+}, { data: TWO });
+
+await t('an edit saves by itself 1.5 s after the last keystroke, once; an empty caption is allowed', async (page) => {
+  const cap = row('test-two', 'a') + ' textarea[aria-label="Caption"]';
+  await page.click(cap);
+  await page.fill(cap, '');
+  await page.waitForTimeout(900);
+  assert.deepEqual(ops, [], 'not yet');
+  await page.waitForTimeout(1000);
+  assert.deepEqual(ops, [{ batch: 'test-two', key: 'a', action: 'edit', onVideo: ['test line 1', 'test line 2'], caption: '' }]);
+  await page.click('body', { position: { x: 5, y: 600 } });
   await page.waitForTimeout(200);
-  assert.deepEqual(ops, [{ batch: TB, key: 'B', action: 'approve', hash: wordsHash(trial.items[1].onVideo, trial.items[1].caption) }]);
-  assert.equal(await page.$eval(card(TB, 'B') + ' .chip.status', (e) => e.textContent), 'Approved, waiting for the Mac');
-  assert.equal(await page.$(card(TB, 'B') + ' button'), null);
+  assert.equal(ops.length, 1, 'blur after the save sends nothing more');
+}, { data: TWO });
+
+await t('7 lines or none: refused on the phone, nothing is sent', async (page) => {
+  const ol = row('test-two', 'a') + ' textarea[aria-label="On the video"]';
+  await page.fill(ol, Array.from({ length: 7 }, (_, i) => `test l${i}`).join('\n'));
+  await page.click('body', { position: { x: 5, y: 600 } });
+  assert.ok((await page.$eval(row('test-two', 'a') + ' .state', (e) => e.textContent)).includes('At most 6 lines'));
+  await page.fill(ol, '  \n ');
+  await page.click('body', { position: { x: 5, y: 600 } });
+  assert.ok((await page.$eval(row('test-two', 'a') + ' .state', (e) => e.textContent)).includes('at least one line'));
+  assert.deepEqual(ops, []);
+}, { data: TWO });
+
+await t('tick 2 rows, Delete (2) asks, then posts 2 drop ops and hides them at once; Copy all leaves them out', async (page) => {
+  assert.equal(await page.$eval('#delete', (e) => e.disabled), true, 'Delete is off at 0');
+  await page.check(row(HB, 'h03') + ' input[type=checkbox]');
+  await page.check(row(HB, 'h04') + ' input[type=checkbox]');
+  assert.equal(await page.textContent('#delete'), 'Delete (2)');
+  let asked = '';
+  page.once('dialog', (d) => { asked = d.message(); d.accept(); });
+  await page.click('#delete');
+  await page.waitForTimeout(300);
+  assert.equal(asked, 'Delete 2 rows?');
+  assert.deepEqual(ops.slice().sort((x, y) => (x.key < y.key ? -1 : 1)), [{ batch: HB, key: 'h03', action: 'drop' }, { batch: HB, key: 'h04', action: 'drop' }]); // sent together, so the arrival order is not fixed
+  const got = await ids(page);
+  assert.equal(got.length, 66);
+  assert.ok(!got.includes(`${HB}|h03`) && !got.includes(`${HB}|h04`));
+  assert.equal(await page.textContent('#count'), '66 reels');
+  assert.equal(await page.textContent('#delete'), 'Delete (0)');
+  await page.click('#copy-all');
+  assert.equal((await clip(page)).match(/^On the video:$/gm).length, 66);
+  // a refresh before the Mac has applied the drop does not bring them back
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  assert.equal((await ids(page)).length, 66);
 });
 
-await t('Edit posts the right body: one textarea per line, add and remove a line, caption; nothing is sent until Save', async (page) => {
-  await page.click(card(TB, 'C') + ' button:has-text("Edit")');
-  assert.equal((await page.$$(card(TB, 'C') + ' textarea.line')).length, 3);
-  assert.deepEqual(ops, []);
-  await page.fill(card(TB, 'C') + ' textarea[aria-label="Line 1"]', 'test edited line 1');
-  await page.click(card(TB, 'C') + ' button:has-text("Remove") >> nth=2');
-  await page.click(card(TB, 'C') + ' button:has-text("Add line")');
-  await page.fill(card(TB, 'C') + ' textarea[aria-label="Line 3"]', 'test added line');
-  await page.fill(card(TB, 'C') + ' textarea[aria-label="Caption"]', 'test edited caption\n\nsecond paragraph');
-  await page.click(card(TB, 'C') + ' button:has-text("Save")');
+await t('Select all then Delete asks first; saying no sends nothing and keeps all 68; saying yes sends 68 drops', async (page) => {
+  await page.click('#select-all');
+  assert.equal(await page.textContent('#delete'), 'Delete (68)');
+  assert.equal(await page.textContent('#select-all'), 'Select none');
+  let asked = '';
+  page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+  await page.click('#delete');
   await page.waitForTimeout(200);
-  assert.deepEqual(ops, [{ batch: TB, key: 'C', action: 'edit', onVideo: ['test edited line 1', trial.items[2].onVideo[1], 'test added line'], caption: 'test edited caption\n\nsecond paragraph' }]);
-  assert.equal(await page.$eval(card(TB, 'C') + ' .chip.status', (e) => e.textContent), 'Edited, waiting for the Mac');
-});
-
-await t('edit limits on the phone: 6 lines is the most, a blank line or caption is refused and nothing is sent', async (page) => {
-  await page.click(card('test-states', 'S') + ' button:has-text("Edit")');
-  assert.equal(await page.$(card('test-states', 'S') + ' button:has-text("Add line")'), null, 'no Add line at 6 lines');
-  await page.fill(card('test-states', 'S') + ' textarea[aria-label="Line 2"]', '   ');
-  await page.click(card('test-states', 'S') + ' button:has-text("Save")');
-  assert.ok((await page.textContent('#say')).includes('Every line needs words'));
-  await page.fill(card('test-states', 'S') + ' textarea[aria-label="Line 2"]', 'test s2');
-  await page.fill(card('test-states', 'S') + ' textarea[aria-label="Caption"]', '');
-  await page.click(card('test-states', 'S') + ' button:has-text("Save")');
-  assert.ok((await page.textContent('#say')).includes('caption cannot be empty'));
+  assert.equal(asked, 'Delete 68 rows?');
   assert.deepEqual(ops, []);
-  await page.click(card('test-states', 'S') + ' button:has-text("Cancel")');
-  assert.equal(await page.$(card('test-states', 'S') + ' textarea'), null);
+  assert.equal((await ids(page)).length, 68);
+  page.once('dialog', (d) => d.accept());
+  await page.click('#delete');
+  await page.waitForTimeout(600);
+  assert.equal(ops.length, 68);
+  assert.ok(ops.every((o) => o.action === 'drop'));
+  assert.equal((await ids(page)).length, 0);
 });
 
 await t('no access code saved: the paste box shows and nothing is fetched from the Worker', async (page, hosts) => {
@@ -153,17 +194,20 @@ await t('no access code saved: the paste box shows and nothing is fetched from t
   assert.deepEqual(await ids(page), []);
 }, { token: '', noBase: true });
 
-await t('a wrong access code says so and puts no reels on screen', async (page) => {
+await t('a wrong access code says so and puts no rows on screen', async (page) => {
   assert.ok((await page.textContent('#say')).includes('wrong or old'));
   assert.deepEqual(await ids(page), []);
 }, { token: 'wrong' });
 
-await t('the page does not scroll sideways at 390 px (and the picture is saved when WORDS_SHOT is set)', async (page) => {
+await t('the sheet does not scroll sideways at 390 px; plain look (off-white page, 17 px system font, no cards); the picture is saved when WORDS_SHOT is set', async (page) => {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), 'no horizontal scroll');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 253, 248)');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).fontSize), '17px');
   if (process.env.WORDS_SHOT) {
-    // the trial-vibe batch only: hide the test-states cards so the picture shows the real fixture
-    await page.addStyleTag({ content: '.card[data-id^="test-states"] { display: none; }' });
-    await page.screenshot({ path: process.env.WORDS_SHOT, fullPage: true });
+    await page.check(row(TB, 'C') + ' input[type=checkbox]'); // one row ticked, so Delete (1) shows
+    await page.setViewportSize({ width: 390, height: 1500 }); // a tall phone-width window, so the sticky bar sits at the top as it does when scrolled
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: process.env.WORDS_SHOT });
   }
 });
 
