@@ -98,7 +98,7 @@ await t('68 rows load from the real batch files (trial-vibe first, then hooks in
   const a = trial.items[0];
   assert.equal(await page.inputValue(row(TB, 'A') + ' textarea[aria-label="On the video"]'), a.onVideo.join('\n'));
   assert.equal(await page.inputValue(row(TB, 'A') + ' textarea[aria-label="Caption"]'), a.caption);
-  assert.equal(await page.inputValue(row(HB, 'h01') + ' textarea[aria-label="Caption"]'), '');
+  assert.equal(await page.inputValue(row(HB, 'h01') + ' textarea[aria-label="Caption"]'), hooks.items[0].caption);
 });
 
 await t('Copy all puts the whole sheet on the clipboard in the chat format (68 reels), and shows Copied', async (page) => {
