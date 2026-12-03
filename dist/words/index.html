@@ -30,6 +30,8 @@
   textarea:focus { outline: none; border-color: #777; background: #fff; }
   .state { font-size: 13px; color: #777; min-height: 18px; margin-top: 4px; }
   .state.err { color: #a00; }
+  .copyof { font-size: 13px; color: #777; margin: 0 0 4px; }
+  .dup { font: inherit; font-size: 15px; background: none; border: none; color: #555; text-decoration: underline; padding: 6px 0 0; cursor: pointer; }
   #conn { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
   #conn label { display: block; font-size: 14px; margin-top: 6px; }
   #conn input { width: 100%; font: inherit; font-size: 16px; padding: 8px; border: 1px solid #999; border-radius: 3px; background: #fff; margin: 3px 0; }
@@ -103,7 +105,7 @@ const batchRank = b => (b.indexOf('trial-vibe') === 0 ? 0 : 1);
 const linesOf = r => r.ol.value.split('\n').map(l => l.trim()).filter(Boolean);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function fit(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
-const shown = i => (i.pending && i.pending.action === 'edit') ? { lines: i.pending.onVideo, caption: i.pending.caption } : { lines: i.onVideo, caption: i.caption };
+const shown = i => (i.pending && (i.pending.action === 'edit' || i.pending.action === 'dup')) ? { lines: i.pending.onVideo, caption: i.pending.caption } : { lines: i.onVideo, caption: i.caption };
 
 function stateText(r, i) {
   if (i && i.error) return [i.error, true];
@@ -122,9 +124,11 @@ function makeRow(b, i) {
   const l2 = document.createElement('label'); l2.className = 'k'; l2.textContent = 'Caption:'; l2.htmlFor = 'cap-' + id;
   const cap = document.createElement('textarea'); cap.id = 'cap-' + id; cap.rows = 1; cap.setAttribute('aria-label', 'Caption');
   const state = document.createElement('div'); state.className = 'state';
-  body.append(l1, ol, l2, cap, state);
+  const dupBtn = document.createElement('button'); dupBtn.type = 'button'; dupBtn.className = 'dup'; dupBtn.textContent = 'Duplicate'; dupBtn.setAttribute('aria-label', 'Duplicate ' + id);
+  body.append(l1, ol, l2, cap, state, dupBtn);
   el.append(box, body);
-  const r = { id, batch: b, key: i.key, el, ol, cap, box, state, timer: 0, saved: null };
+  const r = { id, batch: b, key: i.key, el, ol, cap, box, state, timer: 0, saved: null, body };
+  dupBtn.addEventListener('click', () => duplicate(r));
   const touch = () => { fit(ol); fit(cap); clearTimeout(r.timer); r.timer = setTimeout(() => save(r), SAVE_AFTER_MS); };
   ol.addEventListener('input', touch); cap.addEventListener('input', touch);
   ol.addEventListener('blur', () => save(r)); cap.addEventListener('blur', () => save(r));
@@ -155,11 +159,33 @@ async function save(r) {
   r.dirty = !(same(linesOf(r), lines) && r.cap.value === caption);
   r.saved = { lines, caption };
   setState(r, 'Saved, waiting for the Mac', false);
+  if (r.copyof) { r.copyof.remove(); r.copyof = null; } // her rewrite of a fresh copy is saved: the grey "Copy of" label goes
   if (r.dirty) save(r);
 }
 
+// Amendment 2: "try again, same idea". One dup op; the copy is a new key with its own approval, shown directly below.
+async function duplicate(r) {
+  if (gone.has(r.id)) return;
+  clearTimeout(r.timer);
+  const lines = linesOf(r), caption = r.cap.value;
+  const body = { batch: r.batch, key: r.key, action: 'dup' };
+  if (lines.length && lines.length <= MAX_LINES) { body.onVideo = lines; body.caption = caption; } // the words on screen, unsaved edits included; otherwise the Worker copies what it holds
+  const res = await call('/api/words/op', 'POST', body);
+  if (!res.ok) { setState(r, 'Did not duplicate. ' + failText(res), true); return; }
+  const item = res.data.item, id = idOf(r.batch, item.key);
+  if (rows.has(id)) return;
+  const c = makeRow(r.batch, item); c.from = item.from; rows.set(id, c);
+  r.el.after(c.el);
+  const tag = document.createElement('div'); tag.className = 'copyof';
+  tag.textContent = 'Copy of ' + (linesOf(r).join(' ').split(/\s+/).slice(0, 6).join(' ') || r.key);
+  c.body.insertBefore(tag, c.body.firstChild); c.copyof = tag;
+  fill(c, item); fit(c.ol); fit(c.cap); updateBar();
+  c.ol.focus();
+}
+
+const inOrder = () => [...$('list').children].map(el => rows.get(el.dataset.id)).filter(Boolean); // the order on screen, copies included
 function sheetText() {
-  return [...rows.values()].filter(r => !gone.has(r.id))
+  return inOrder().filter(r => !gone.has(r.id))
     .map(r => 'On the video:\n' + linesOf(r).join('\n') + '\n\nCaption:\n' + r.cap.value).join('\n\n\n');
 }
 async function copyAll() {
@@ -175,7 +201,7 @@ async function copyAll() {
   const c = $('copied'); c.hidden = false; clearTimeout(copyAll.t); copyAll.t = setTimeout(() => { c.hidden = true; }, 2000);
 }
 
-const visible = () => [...rows.values()].filter(r => !gone.has(r.id));
+const visible = () => inOrder().filter(r => !gone.has(r.id));
 const ticked = () => visible().filter(r => r.box.checked);
 function updateBar() {
   const n = ticked().length, all = visible();

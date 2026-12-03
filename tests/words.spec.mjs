@@ -38,7 +38,15 @@ const stub = http.createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/api/words') return send(200, { ok: true, batches: batches.map((b) => ({ ...b, items: b.items.filter((i) => i.status !== 'dropped') })) });
     if (req.method === 'POST' && req.url === '/api/words/op') {
       const b = JSON.parse(body); ops.push(b);
-      const item = batches.find((x) => x.batch === b.batch).items.find((i) => i.key === b.key);
+      const doc = batches.find((x) => x.batch === b.batch);
+      const item = doc.items.find((i) => i.key === b.key);
+      if (b.action === 'dup') { // mirrors the Worker: first free <key>-n, directly below the source, draft, from set
+        let n = 2; while (doc.items.some((i) => i.key === `${b.key}-${n}`)) n++;
+        const copy = { key: `${b.key}-${n}`, onVideo: b.onVideo || item.onVideo, caption: b.caption !== undefined ? b.caption : item.caption, status: 'draft', from: b.key, rev: 1 };
+        copy.pending = { action: 'dup', from: b.key, onVideo: copy.onVideo, caption: copy.caption, at: 'now', rev: 1 };
+        doc.items.splice(doc.items.indexOf(item) + 1, 0, copy);
+        return send(200, { ok: true, item: copy });
+      }
       item.rev += 1; delete item.error;
       if (b.action === 'drop') item.status = 'dropped';
       item.pending = { action: b.action, ...(b.action === 'edit' ? { onVideo: b.onVideo, caption: b.caption } : {}), at: 'now', rev: item.rev };
@@ -187,6 +195,47 @@ await t('Select all then Delete asks first; saying no sends nothing and keeps al
   assert.equal((await ids(page)).length, 0);
 });
 
+await t('Amendment 2: Duplicate inserts the row directly below with identical text, posts exactly one dup op, and Copy all then shows the block twice in order', async (page) => {
+  const a = row('test-two', 'a');
+  await page.click(a + ' button.dup');
+  await page.waitForTimeout(250);
+  assert.deepEqual(ops, [{ batch: 'test-two', key: 'a', action: 'dup', onVideo: ['test line 1', 'test line 2'], caption: 'test caption\n\nsecond paragraph' }]);
+  assert.deepEqual(await ids(page), ['test-two|a', 'test-two|a-2', 'test-two|b']);
+  const c = row('test-two', 'a-2');
+  assert.equal(await page.inputValue(c + ' textarea[aria-label="On the video"]'), 'test line 1\ntest line 2');
+  assert.equal(await page.inputValue(c + ' textarea[aria-label="Caption"]'), 'test caption\n\nsecond paragraph');
+  assert.equal(await page.$eval(c + ' .copyof', (e) => e.textContent), 'Copy of test line 1 test line 2');
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label') + '|' + document.activeElement.id), 'On the video|ol-test-two|a-2', 'focus jumps to the copy\'s first box');
+  assert.equal(await page.textContent('#count'), '3 reels');
+  assert.equal(await page.$eval(a + ' .copyof', (e) => e, ).catch(() => 'none'), 'none', 'the original has no Copy of label');
+  await page.click('#copy-all');
+  const blk = 'On the video:\ntest line 1\ntest line 2\n\nCaption:\ntest caption\n\nsecond paragraph';
+  assert.equal(await clip(page), [blk, blk, 'On the video:\ntest line 3\n\nCaption:\n'].join('\n\n\n'));
+  assert.equal(ops.length, 1, 'still exactly one op');
+  // rewriting the copy saves it as a plain edit on the copy and the grey label goes; the original is untouched
+  await page.fill(c + ' textarea[aria-label="On the video"]', 'test take two\ntest line 2');
+  await page.click('body', { position: { x: 5, y: 700 } });
+  await page.waitForTimeout(250);
+  assert.deepEqual(ops[1], { batch: 'test-two', key: 'a-2', action: 'edit', onVideo: ['test take two', 'test line 2'], caption: 'test caption\n\nsecond paragraph' });
+  assert.equal(await page.$eval(c + ' .copyof', (e) => e).catch(() => 'none'), 'none');
+  assert.equal(await page.inputValue(a + ' textarea[aria-label="On the video"]'), 'test line 1\ntest line 2');
+  // a refresh from the Worker keeps the copy directly below its source (the Worker holds it with its pending dup)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  assert.deepEqual(await ids(page), ['test-two|a', 'test-two|a-2', 'test-two|b']);
+}, { data: TWO });
+
+await t('Amendment 2: a second Duplicate of the same row makes a-3 directly below it; Delete on a copy sends a drop for the copy only', async (page) => {
+  await page.click(row('test-two', 'a') + ' button.dup'); await page.waitForTimeout(200);
+  await page.click(row('test-two', 'a') + ' button.dup'); await page.waitForTimeout(200);
+  assert.deepEqual(await ids(page), ['test-two|a', 'test-two|a-3', 'test-two|a-2', 'test-two|b']);
+  assert.deepEqual(ops.map((o) => o.action), ['dup', 'dup']);
+  await page.check(row('test-two', 'a-3') + ' input[type=checkbox]');
+  page.once('dialog', (d) => d.accept());
+  await page.click('#delete'); await page.waitForTimeout(300);
+  assert.deepEqual(ops[2], { batch: 'test-two', key: 'a-3', action: 'drop' });
+  assert.deepEqual(await ids(page), ['test-two|a', 'test-two|a-2', 'test-two|b']);
+}, { data: TWO });
+
 await t('no access code saved: the paste box shows and nothing is fetched from the Worker', async (page, hosts) => {
   assert.equal(await page.$eval('#conn', (e) => !e.hidden), true);
   assert.ok((await page.textContent('#set-state')).includes('Not connected'));
@@ -211,6 +260,19 @@ await t('the sheet does not scroll sideways at 390 px; plain look (off-white pag
   }
 });
 
+if (process.env.DUP_SHOT) { // picture first: a row and its copy (real words from the batch files, the copy made by tapping Duplicate)
+  batches = REAL(); ops = [];
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 900 }, deviceScaleFactor: 2, hasTouch: true });
+  await ctx.addInitScript(([b, k]) => { localStorage.setItem('orb_worker_base', b); localStorage.setItem('orb_approve_token', k); }, [BASE, TOKEN]);
+  const page = await ctx.newPage();
+  await page.goto(`http://127.0.0.1:${pagePort}/words/`); await page.waitForTimeout(300);
+  await page.click(row(HB, 'h01') + ' button.dup'); await page.waitForTimeout(300);
+  await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
+  await page.evaluate((id) => document.querySelector('#list .row[data-id="' + id + '"]').scrollIntoView({ block: 'start' }), `${HB}|h01`);
+  await page.evaluate(() => window.scrollBy(0, -70));
+  await page.screenshot({ path: process.env.DUP_SHOT });
+  await ctx.close();
+}
 await browser.close();
 stub.close(); statics.close();
 console.log(failed ? `${failed} FAILED` : 'all passed');
