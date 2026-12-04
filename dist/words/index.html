@@ -31,7 +31,8 @@
   .state { font-size: 13px; color: #777; min-height: 18px; margin-top: 4px; }
   .state.err { color: #a00; }
   .copyof { font-size: 13px; color: #777; margin: 0 0 4px; }
-  .dup { font: inherit; font-size: 15px; background: none; border: none; color: #555; text-decoration: underline; padding: 6px 0 0; cursor: pointer; }
+  .dup, .del { font: inherit; font-size: 15px; background: none; border: none; color: #555; text-decoration: underline; padding: 6px 0 0; cursor: pointer; }
+  .del { margin-left: 18px; }
   #conn { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
   #conn label { display: block; font-size: 14px; margin-top: 6px; }
   #conn input { width: 100%; font: inherit; font-size: 16px; padding: 8px; border: 1px solid #999; border-radius: 3px; background: #fff; margin: 3px 0; }
@@ -41,8 +42,6 @@
 <body>
 <div id="bar">
   <button type="button" id="copy-all">Copy all</button>
-  <button type="button" id="select-all">Select all</button>
-  <button type="button" id="delete" disabled>Delete (0)</button>
   <span id="copied" class="copied" hidden>Copied</span>
 </div>
 <div class="col">
@@ -107,9 +106,16 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function fit(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
 const shown = i => (i.pending && (i.pending.action === 'edit' || i.pending.action === 'dup')) ? { lines: i.pending.onVideo, caption: i.pending.caption } : { lines: i.onVideo, caption: i.caption };
 
+// SOC-94: is this hook approved as far as Lizzie can tell? A tap waiting for the Mac counts (approve = yes; an edit puts it back to draft).
+const approvedOf = i => i.pending ? i.pending.action === 'approve' : i.status === 'approved';
 function stateText(r, i) {
   if (i && i.error) return [i.error, true];
   if (i && i.pending) return ['Saved, waiting for the Mac', false];
+  if (i && i.status === 'approved') {
+    if (i.reel === 'queued') return ['In Orb queue', false];
+    if (i.reel === 'parked') return ['Could not make the reel' + (i.reelNote ? ': ' + i.reelNote : '') + '.', true];
+    return ['Making your reel', false];
+  }
   return ['', false];
 }
 function setState(r, text, isErr) { r.state.textContent = text; r.state.className = 'state' + (isErr ? ' err' : ''); }
@@ -117,7 +123,7 @@ function setState(r, text, isErr) { r.state.textContent = text; r.state.classNam
 function makeRow(b, i) {
   const id = idOf(b, i.key);
   const el = document.createElement('div'); el.className = 'row'; el.dataset.id = id;
-  const box = document.createElement('input'); box.type = 'checkbox'; box.setAttribute('aria-label', 'Select ' + id);
+  const box = document.createElement('input'); box.type = 'checkbox'; box.setAttribute('aria-label', 'Approve ' + id); // SOC-94: the tick IS the approval, and approving starts the reel
   const body = document.createElement('div'); body.className = 'body';
   const l1 = document.createElement('label'); l1.className = 'k'; l1.textContent = 'On the video:'; l1.htmlFor = 'ol-' + id;
   const ol = document.createElement('textarea'); ol.id = 'ol-' + id; ol.rows = 1; ol.setAttribute('aria-label', 'On the video');
@@ -125,18 +131,22 @@ function makeRow(b, i) {
   const cap = document.createElement('textarea'); cap.id = 'cap-' + id; cap.rows = 1; cap.setAttribute('aria-label', 'Caption');
   const state = document.createElement('div'); state.className = 'state';
   const dupBtn = document.createElement('button'); dupBtn.type = 'button'; dupBtn.className = 'dup'; dupBtn.textContent = 'Duplicate'; dupBtn.setAttribute('aria-label', 'Duplicate ' + id);
-  body.append(l1, ol, l2, cap, state, dupBtn);
+  const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'del'; delBtn.textContent = 'Delete'; delBtn.setAttribute('aria-label', 'Delete ' + id);
+  body.append(l1, ol, l2, cap, state, dupBtn, delBtn);
   el.append(box, body);
   const r = { id, batch: b, key: i.key, el, ol, cap, box, state, timer: 0, saved: null, body };
   dupBtn.addEventListener('click', () => duplicate(r));
+  delBtn.addEventListener('click', () => deleteRow(r));
   const touch = () => { fit(ol); fit(cap); clearTimeout(r.timer); r.timer = setTimeout(() => save(r), SAVE_AFTER_MS); };
   ol.addEventListener('input', touch); cap.addEventListener('input', touch);
   ol.addEventListener('blur', () => save(r)); cap.addEventListener('blur', () => save(r));
-  box.addEventListener('change', updateBar);
+  box.addEventListener('change', () => tick(r));
   return r;
 }
 
 function fill(r, i) {
+  r.item = i; r.hash = i.wordsHash || '';
+  if (!r.tickBusy) r.box.checked = approvedOf(i);
   const s = shown(i);
   r.saved = { lines: s.lines.slice(), caption: s.caption };
   if (document.activeElement !== r.ol && !r.dirty) r.ol.value = s.lines.join('\n');
@@ -159,6 +169,8 @@ async function save(r) {
   r.dirty = !(same(linesOf(r), lines) && r.cap.value === caption);
   r.saved = { lines, caption };
   setState(r, 'Saved, waiting for the Mac', false);
+  if (r.box.checked) r.box.checked = false; // new words are a new hook: the Mac puts an approved one back to draft, so the tick goes and she ticks again
+  if (item) r.item = item;
   if (r.copyof) { r.copyof.remove(); r.copyof = null; } // her rewrite of a fresh copy is saved: the grey "Copy of" label goes
   if (r.dirty) save(r);
 }
@@ -202,24 +214,41 @@ async function copyAll() {
 }
 
 const visible = () => inOrder().filter(r => !gone.has(r.id));
-const ticked = () => visible().filter(r => r.box.checked);
-function updateBar() {
-  const n = ticked().length, all = visible();
-  $('delete').textContent = 'Delete (' + n + ')'; $('delete').disabled = n === 0;
-  $('select-all').textContent = all.length && n === all.length ? 'Select none' : 'Select all';
-  $('count').textContent = all.length + (all.length === 1 ? ' reel' : ' reels');
+function updateBar() { $('count').textContent = visible().length + (visible().length === 1 ? ' reel' : ' reels'); }
+
+// SOC-94: the tick is the approval and the start of the reel. Ticking sends the existing approve op with the hash of the words as the Mac showed them; unticking sends the existing edit op with the same words and the note "untick" (the Mac puts it back to draft).
+async function tick(r) {
+  if (r.tickBusy || gone.has(r.id)) return;
+  const on = r.box.checked;
+  const back = (text) => { r.box.checked = !on; setState(r, text, true); };
+  r.tickBusy = true;
+  try {
+    if (on) {
+      const lines = linesOf(r), caption = r.cap.value;
+      if (!caption.trim()) { back('Add a caption, then tick again.'); r.cap.focus(); return; }
+      if (!lines.length || lines.length > MAX_LINES) { back(lines.length ? 'At most ' + MAX_LINES + ' lines on the video.' : 'The video needs at least one line.'); return; }
+      if (r.dirty || (r.item && r.item.pending && r.item.pending.action !== 'approve')) { back('Your edit is still waiting for the Mac. Tick again in a minute.'); return; }
+      if (!r.hash) { back('The Mac has not sent this hook yet. Tick again in a minute.'); return; }
+      setState(r, 'Saving your tick', false);
+      const res = await call('/api/words/op', 'POST', { batch: r.batch, key: r.key, action: 'approve', hash: r.hash });
+      if (!res.ok) { back('Did not approve. ' + failText(res)); return; }
+      fill(r, res.data.item);
+    } else {
+      const words = r.saved || { lines: linesOf(r), caption: r.cap.value }; // the words the Mac holds, not an unsaved edit
+      setState(r, 'Saving', false);
+      const res = await call('/api/words/op', 'POST', { batch: r.batch, key: r.key, action: 'edit', onVideo: words.lines, caption: words.caption, note: 'untick' });
+      if (!res.ok) { back('Did not untick. ' + failText(res)); return; }
+      fill(r, res.data.item);
+    }
+  } finally { r.tickBusy = false; }
 }
-async function deleteTicked() {
-  const pick = ticked();
-  if (!pick.length) return;
-  if (!window.confirm('Delete ' + pick.length + (pick.length === 1 ? ' row?' : ' rows?'))) return;
-  for (const r of pick) { gone.add(r.id); r.el.hidden = true; r.box.checked = false; }
-  updateBar();
-  const results = await Promise.all(pick.map(r => call('/api/words/op', 'POST', { batch: r.batch, key: r.key, action: 'drop' })));
-  let bad = 0;
-  results.forEach((res, n) => { if (!res.ok) { bad++; gone.delete(pick[n].id); pick[n].el.hidden = false; } });
-  if (bad) say(bad + (bad === 1 ? ' row was' : ' rows were') + ' not deleted, so ' + (bad === 1 ? 'it is' : 'they are') + ' back. ' + failText(results.find(x => !x.ok)));
-  else say('');
+
+async function deleteRow(r) {
+  if (gone.has(r.id) || !window.confirm('Delete this row?')) return;
+  clearTimeout(r.timer);
+  gone.add(r.id); r.el.hidden = true; updateBar();
+  const res = await call('/api/words/op', 'POST', { batch: r.batch, key: r.key, action: 'drop' });
+  if (!res.ok) { gone.delete(r.id); r.el.hidden = false; say('The row was not deleted, so it is back. ' + failText(res)); } else say('');
   updateBar();
 }
 
@@ -250,8 +279,6 @@ async function load() {
 }
 
 $('copy-all').addEventListener('click', copyAll);
-$('select-all').addEventListener('click', () => { const all = visible(), on = !(all.length && ticked().length === all.length); for (const r of all) r.box.checked = on; updateBar(); });
-$('delete').addEventListener('click', deleteTicked);
 $('open-settings').addEventListener('click', () => { $('conn').hidden = !$('conn').hidden; $('set-base').value = workerBase(); $('set-state').textContent = connected() ? 'Saved in this browser.' : 'Not connected yet.'; });
 $('set-save').addEventListener('click', () => {
   const b = $('set-base').value.trim(), t = $('set-token').value.trim();
