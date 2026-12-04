@@ -45,6 +45,7 @@ const FIX = () => [
 let items = FIX(); let calls = []; let editMode = null; let queueStatus = 200;
 const inF = (i, f) => {
   const st = i.qstate, d = i.dest;
+  if (f === 'to_decide') return i.decidable === true && !i.decision;
   if (f === 'needs_you') return ((st === 'ready' || st === 'failed') && d.includes('ig-feed')) || (st === 'held' && i.hold && i.hold.by === 'lizzie');
   if (f === 'trial') return d.includes('ig-trial') && ['ready', 'scheduled', 'held', 'failed'].includes(st);
   const sh = ['ready', 'approved', 'scheduled', 'held', 'failed'].includes(st);
@@ -321,6 +322,21 @@ await check('SOC-80 the queue opens on To decide when nothing is saved, and asks
   await s.page.waitForTimeout(300);
   assert.ok(calls.some(c => c.path === '/api/queue?filter=to_decide'), 'first list call is to_decide');
   assert.ok(!calls.some(c => c.path === '/api/queue?filter=needs_you' && calls.indexOf(c) < calls.findIndex(x => x.path === '/api/queue?filter=to_decide')), 'no needs_you list before it');
+  await s.ctx.close();
+});
+await check('4 Dec: the Telegram link #queue-decide opens To decide even when she last used Trial; the old #queue keeps her remembered filter', async () => {
+  const s = await open({ remembered: 'trial', hash: '#queue-decide' }); await s.page.waitForFunction(() => document.getElementById('q-filter-label').textContent === 'To decide');
+  await s.page.waitForTimeout(300);
+  assert.ok(!calls.some(c => c.path === '/api/queue?filter=trial'), 'the remembered Trial list was never asked for');
+  assert.ok(calls.some(c => c.path === '/api/queue?filter=to_decide'));
+  await s.ctx.close();
+  const o = await open({ remembered: 'trial', hash: '#queue' }); await o.page.waitForFunction(() => /Trial/.test(document.getElementById('q-filter-label').textContent));
+  await o.ctx.close();
+});
+await check('4 Dec: an item re-made after she decided says so on its pill instead of looking new', async () => {
+  items = [reel('d-r1', { qstate: 'muse_review', redecide: { choice: 'trial', at: '2026-12-03T07:12:49Z' }, decidable: true })];
+  const s = await open({ remembered: null }); await waitCards(s.page);
+  assert.match(await s.page.locator('#q-pill').textContent(), /remade after your trial, choose again/);
   await s.ctx.close();
 });
 await check('screenshots at 390x844 @2x: the five states', async () => {

@@ -1925,6 +1925,7 @@ function qPillParts(it) {
   const name = d.includes('ig-feed') ? 'Feed' : d.includes('ig-trial') ? 'Trial reel' : d.includes('ig-story') ? 'Story' : 'TikTok';
   const np = qNoPub(it).length > 0;
   const short = { ready: qIsTrial(it) ? 'posts itself' : np ? 'no auto-poster yet' : 'waiting for you', approved: 'approved', scheduled: qDue(it) ? 'goes out ' + qTime(qDue(it)) : 'approved', held: 'on hold', failed: 'did not post', posted: 'posted', muse_review: 'Muse checking', building: 'being built' }[it.qstate] || '';
+  if (it.redecide && ['muse_review', 'ready'].includes(it.qstate)) return [name, 'remade after your ' + String(it.redecide.choice || '').replace('trash', 'No') + ', choose again'];
   return [name, short];
 }
 // SOC-80 amendment 1: every item she can decide shows Trial, Feed + trial (Feed on a carousel), Needs edits, Trash.
@@ -2090,11 +2091,11 @@ async function qBadgeLoad() {
   if (!connected()) return;
   try { const r = await api('/api/queue?filter=needs_you'); if (r.ok && r.data.counts) { q.counts = r.data.counts; qBadge(); } } catch (e) {}
 }
-function openQueue() {
+function openQueue(forceFilter) {
   show('queue'); qMenu(false);
   try { history.replaceState(null, '', location.pathname + location.search + '#queue'); } catch (e) {}
   if (!connected()) { say('err', readyFailText({ setup: true }).replace('your drafts', 'the queue')); return; }
-  const want = lsGet('orb.queueFilter'); q.filter = Q_FILTERS.some(f => f[0] === want) ? want : 'to_decide'; q.kind = ''; // SOC-80: opens on To decide (her 30 Nov ask: everything ready for review)
+  const want = (typeof forceFilter === 'string' && forceFilter) || lsGet('orb.queueFilter'); q.filter = Q_FILTERS.some(f => f[0] === want) ? want : 'to_decide'; q.kind = ''; // SOC-80: opens on To decide (her 30 Nov ask: everything ready for review)
   qLoad();
 }
 function qApply(item) { // Q8: the card changes in place from the route's reply; nothing is removed under her thumb
@@ -2321,9 +2322,10 @@ syncCoverFields();
 if (location.hash === '#draft') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } // a reload never lands inside a draft
 if (location.hash === '#reels' || location.hash === '#trial') { applyConnection(); openTrial(); }
 if (location.hash === '#queue') { applyConnection(); openQueue(); }
+if (location.hash === '#queue-decide') { applyConnection(); openQueue('to_decide'); } // 4 Dec: the Telegram "new posts to decide" link always lands on To decide, never on the filter she used last (it showed approved posts)
 if (location.hash === '#series') { cards = defaultDeck().map(norm); setType('series'); renderEdit(); show('edit'); }
 applyConnection();
-if (connected()) { loadAll(); if (location.hash !== '#queue') qBadgeLoad(); }
+if (connected()) { loadAll(); if (location.hash !== '#queue' && location.hash !== '#queue-decide') qBadgeLoad(); }
 </script>
 </body>
 </html>
