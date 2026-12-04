@@ -114,7 +114,7 @@ async function detectFace(img) {
 
 const T = { W: 1080, H: 1350, margin: 48, bottom: 96, maxTextTop: 0.5, titleMaxW: 800, subMaxW: 700,
   titleSize: [84, 72], titleMin: 48, titleStep: 6, subSize: 38, subMin: 30, subLH: 1.22, kickerSize: 58, numSize: 130,
-  handleSize: 46, counterSize: 30, swipeSize: 48, K: 0.6,
+  handleSize: 46, counterSize: 30, showCounter: false, swipeSize: 48, K: 0.6,
   // SOC-18.1: the 1080x1920 reel safe zone (addendum SOC-17 2026-11-20; capY is the approved prototype's caption centre)
   SAFE: { top: 260, bottom: 1700, left: 48, right: 940, capW: 800, capBottom: 1640, capY: 1560 } };
 const coverDefaults = () => ({ kicker: 'Dr Liz London', h1: 'Using', h2: 'AI', h3: 'to Earn More', h4: 'and', h5: 'Work Less' });
@@ -181,7 +181,7 @@ function drawText(ctx, s, i, total) {
     const tag = block(c, { x: T.margin, y: 48, text: s.handle, font: '700 italic ' + T.handleSize + 'px ' + CAVEAT, size: T.handleSize, padL: 30, padR: 30, padT: 8, padB: 18, rad: 10, amp: 8, seed: 21, brush: true, color: C.soft, base: 0.82 });
     underline(c, T.margin + 40, T.margin + tag.w - 40, tag.y + tag.h - 9, C.hot, -2); R(tag, 6);
   });
-  R(counter(ctx, i, total), 4);
+  if (T.showCounter) R(counter(ctx, i, total), 4);
   let y = T.H - T.bottom - L.h; const x = T.margin;
   if (s.num) {
     const y0 = y;
@@ -214,7 +214,7 @@ function drawSeries(ctx, c0, i, total) {
     const tag = block(cx, { x: T.margin, y: 48, text: c.kicker, font: '700 italic 62px ' + CAVEAT, size: 62, padL: 36, padR: 34, padT: 10, padB: 24, rad: 10, amp: 10, seed: 21, brush: true, color: C.soft, base: 0.82 });
     underline(cx, T.margin + 70, T.margin + tag.w - 70, tag.y + tag.h - 12, C.hot, -3); R(tag, 6);
   });
-  R(counter(ctx, i, total), 4);
+  if (T.showCounter) R(counter(ctx, i, total), 4);
   // arrow box (only when she has written a strapline)
   ctx.font = '600 italic 31px ' + BALOO; const lines = c.strap ? wrapLines(ctx, c.strap, 538) : [], lh = 36.6, bh = lines.length ? 26 + lines.length * lh + 30 : 0;
   const bannerY = T.H - T.bottom - bh;
@@ -301,7 +301,7 @@ function drawDark(ctx, s, i, total) {
     const y = D.handle.top * DK, x = D.handle.left * DK; shadowOn(c); c.fillText(s.handle, x, base(y, sz, D.normalLH)); shadowOff(c);
     R({ x, y, w: c.measureText(s.handle).width, h: sz * D.normalLH }, 6);
   });
-  { const sz = D.count.size * DK, t = (i + 1) + ' / ' + total; ctx.font = '700 ' + sz + 'px ' + F; ctx.fillStyle = D.count.color;
+  if (T.showCounter)   { const sz = D.count.size * DK, t = (i + 1) + ' / ' + total; ctx.font = '700 ' + sz + 'px ' + F; ctx.fillStyle = D.count.color;
     const w = ctx.measureText(t).width, x = T.W - D.count.right * DK - w, y = D.count.top * DK; shadowOn(ctx); ctx.fillText(t, x, base(y, sz, D.normalLH)); shadowOff(ctx); R({ x, y, w, h: sz * D.normalLH }, 4); }
   let y = bottom - L.h; const textTop = y;
   if (s.kicker) { const y0 = y; g('kicker', (c, R) => {

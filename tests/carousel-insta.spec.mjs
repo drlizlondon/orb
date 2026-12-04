@@ -561,12 +561,12 @@ assert.equal(await page.locator('.slide-edit canvas').count(), 4);
   await ctx.close();
 });
 
-await check('Series number 7: series-next, series-num, and slide 1 draws #007, Dr Liz London, Using, AI, to Earn More, and, Work Less, the draft title and 1 / 4', async () => {
+await check('Series number 7: series-next, series-num, and slide 1 draws #007, Dr Liz London, Using, AI, to Earn More, and, Work Less, the draft title', async () => {
   const { page, ctx } = await open(PH);
   await page.evaluate(() => { window.__txt = []; });
   await openItem(page, 'bravo'); await reviewReady(page);
   const txt = await page.evaluate(() => window.__txt);
-  for (const w of ['#007', 'Dr Liz London', 'Using', 'AI', 'to Earn More', 'and', 'Work Less', '1 / 4']) assert.ok(txt.includes(w), w + ' in ' + txt.slice(0, 40).join('|'));
+  for (const w of ['#007', 'Dr Liz London', 'Using', 'AI', 'to Earn More', 'and', 'Work Less']) assert.ok(txt.includes(w), w + ' in ' + txt.slice(0, 40).join('|'));
   assert.ok(txt.join(' ').includes('Fixture bravo'), 'the draft slide 1 title');
   await page.click('#edit-btn');
   assert.equal(await page.textContent('#series-next'), 'Next in the series: #007');

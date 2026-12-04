@@ -108,7 +108,7 @@ await t('SOC-25 uniform cover (must-fail fixture): a circle drawn into the slide
   const r = await page.evaluate(() => {
     const circleImg = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#000'; x.beginPath(); x.arc(w / 2, h * 0.38, Math.min(w, h) * 0.3, 0, Math.PI * 2); x.fill(); return c; };
     const bbox = cv => { const d = cv.getContext('2d').getImageData(0, 0, 1080, 1350).data; let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; for (let y = 0; y < 1350; y++) for (let x = 0; x < 1080; x++) { const o = (y * 1080 + x) * 4; if (d[o] < 30 && d[o + 1] < 30 && d[o + 2] < 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } return { w: x1 - x0 + 1, h: y1 - y0 + 1 }; };
-    // empty slide text: only the page counter is drawn, away from the circle
+    // empty slide text: nothing is drawn (SOC-98: no page counter), the circle is the only dark thing
     return [[800, 600], [600, 800], [1000, 1000]].map(([w, h]) => { const cv = document.createElement('canvas'); OneLook.renderSlide(cv, { handle: '', kicker: '', num: '', title: '', sub: '', swipe: '' }, 0, 3, circleImg(w, h), {}); const b = bbox(cv); return { w, h, bw: b.w, bh: b.h, ratio: b.w / b.h }; });
   });
   for (const o of r) { assert.ok(o.bw > 200 && o.bh > 200, 'circle found ' + JSON.stringify(o)); assert.ok(Math.abs(o.ratio - 1) <= 0.02, 'circle ratio ' + JSON.stringify(o)); }
@@ -166,13 +166,24 @@ await t('Words drawn (recording): normal slide 2 of 4; series slide; handle not 
     return { n, s };
   }, { SLIDES, STRAP });
   const nj = r.n.join(' | ');
-  for (const w of ['@drlizlondon', '2 / 4', 'Idea', '1']) assert.ok(r.n.includes(w), 'normal: ' + w + ' in ' + nj);
+  for (const w of ['@drlizlondon', 'Idea', '1']) assert.ok(r.n.includes(w), 'normal: ' + w + ' in ' + nj);
   assert.ok(r.n.join(' ').includes('Start with one question'), nj); assert.ok(r.n.join(' ').includes('Ask it one clear thing.'), nj);
-  for (const w of ['#007', 'Dr Liz London', 'Using', 'AI', 'to Earn More', 'and', 'Work Less', '1 / 4']) assert.ok(r.s.includes(w), 'series: ' + w + ' in ' + r.s.join(' | '));
+  for (const w of ['#007', 'Dr Liz London', 'Using', 'AI', 'to Earn More', 'and', 'Work Less']) assert.ok(r.s.includes(w), 'series: ' + w + ' in ' + r.s.join(' | '));
   assert.ok(r.s.join(' ').includes(STRAP), 'strap text');
   assert.ok(!r.s.some(x => x.includes('@')), 'no handle on the series slide');
 });
 
+await t('SOC-98 counter switch works both ways: off by default draws no "n / total"; T.showCounter = true draws it again', async () => {
+  const r = await page.evaluate(({ SLIDES }) => {
+    const cv = () => document.createElement('canvas');
+    const draw = (look) => { const c = cv(); return rec(c, () => OneLook.renderSlide(c, SLIDES[3], 1, 4, null, look ? { look } : {})).out; };
+    const off = { photo: draw(), dark: draw('dark') };
+    OneLook.T.showCounter = true; const on = { photo: draw(), dark: draw('dark') }; OneLook.T.showCounter = false;
+    return { def: OneLook.T.showCounter, off, on };
+  }, { SLIDES });
+  assert.equal(r.def, false);
+  for (const k of ['photo', 'dark']) { assert.ok(!r.off[k].includes('2 / 4'), k + ' off: ' + r.off[k].join('|')); assert.ok(r.on[k].includes('2 / 4'), k + ' on: ' + r.on[k].join('|')); }
+});
 await t('Empty stays empty (G1): empty kicker/num/sub/swipe draw nothing; no strap default; empty handle draws no tag', async () => {
   const r = await page.evaluate(({ SLIDES }) => {
     const cv = document.createElement('canvas'), s = { handle: '@drlizlondon', kicker: '', num: '', title: SLIDES[3].title, sub: '', swipe: '' };
@@ -183,9 +194,9 @@ await t('Empty stays empty (G1): empty kicker/num/sub/swipe draw nothing; no str
     const c = rec(cv3, () => OneLook.renderSeries(cv3, { ...OneLook.coverDefaults(), num: 1 }, 0, 4, null, {})).out;
     return { a, b, c, cd: Object.keys(OneLook.coverDefaults()) };
   }, { SLIDES });
-  const allowed = new Set(['@drlizlondon', '1 / 4']);
+  const allowed = new Set(['@drlizlondon']);
   for (const x of r.a) assert.ok(allowed.has(x) || 'Start with one question'.includes(x), 'unexpected text: ' + x);
-  assert.deepEqual(r.b, ['1 / 4']);
+  assert.deepEqual(r.b, []);
   assert.equal(r.cd.includes('strap'), false);
   assert.ok(!r.c.some(x => /Idea|Swipe|I'll show/.test(x)), 'no stock strapline: ' + r.c.join('|'));
 });
@@ -253,7 +264,7 @@ await t('SOC-26 dark: words in the template colours and fonts: handle, title whi
   }, { S: SLIDES[3] });
   assert.equal(o.seen['IDEA'], '#ffd9a0'); assert.equal(o.seen['1'], '#ffd9a0'); assert.equal(o.seen['Swipe to see how'], '#ffd9a0');
   assert.equal(o.seen['Start with one question'], '#ffffff'); assert.equal(o.seen['Ask it one clear thing.'], '#f3f1ee');
-  assert.equal(o.seen['@drlizlondon'], 'rgba(255, 255, 255, 0.9)'); assert.equal(o.seen['4 / 7'], 'rgba(255, 255, 255, 0.85)');
+  assert.equal(o.seen['@drlizlondon'], 'rgba(255, 255, 255, 0.9)');
   assert.ok(/^800 /.test(o.fonts['1']) && /^800 /.test(o.fonts['Start with one question']) && /^500 /.test(o.fonts['Ask it one clear thing.']) && /^(700|bold) /.test(o.fonts['Swipe to see how']) && /^(700|bold) /.test(o.fonts['IDEA']) && /^(700|bold) /.test(o.fonts['@drlizlondon']), JSON.stringify(o.fonts));
   assert.equal(Math.round(parseFloat(o.fonts['1'].split(' ')[1])), Math.round(92 * DKW), 'num 92 card px');
   assert.equal(Math.round(parseFloat(o.fonts['Start with one question'].split(' ')[1])), Math.round(30 * DKW), 'title 30 card px');
@@ -297,7 +308,7 @@ await t('SOC-26 dark: empty fields draw nothing (G1): no kicker, number, title, 
     OneLook.renderSlide(cv, { handle: '', kicker: '', num: '', title: '', sub: '', swipe: '' }, 0, 3, null, { look: 'dark' });
     CanvasRenderingContext2D.prototype.fillText = ft; window.__cv = null; return out;
   });
-  assert.deepEqual(seen, ['1 / 3'], 'only the page counter');
+  assert.deepEqual(seen, [], 'no counter either (SOC-98)');
 });
 await t('SOC-26 dark leaves no state behind: a photo-look draw after a dark draw is identical to one with no dark draw before', async () => {
   const o = await page.evaluate(({ S }) => {
@@ -376,7 +387,7 @@ await t('SOC-26 finish golden: a fixed photo through the finish (photo look and 
   if (process.env.GOLDEN_WRITE) { Object.assign(g, h); fs.writeFileSync(gp, JSON.stringify(g, null, 1) + '\n'); }
   assert.equal(h.finishPhoto, g.finishPhoto); assert.equal(h.finishDark, g.finishDark);
 });
-await t('SOC-26 dark: soft text shadow 0 2px 12px rgba(0,0,0,.35) x 1080/460 on the white and cream text (handle, counter, title, sub) and not on the accent text', async () => {
+await t('SOC-26 dark: soft text shadow 0 2px 12px rgba(0,0,0,.35) x 1080/460 on the white and cream text (handle, title, sub) and not on the accent text', async () => {
   const o = await page.evaluate(({ S }) => {
     const seen = {}; const ft = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (tx, ...a) { if (this.canvas === window.__cv) seen[tx] = [this.shadowColor, this.shadowBlur, this.shadowOffsetY]; return ft.call(this, tx, ...a); };
@@ -385,7 +396,7 @@ await t('SOC-26 dark: soft text shadow 0 2px 12px rgba(0,0,0,.35) x 1080/460 on 
     CanvasRenderingContext2D.prototype.fillText = ft; window.__cv = null; return seen;
   }, { S: SLIDES[3] });
   const K = 1080 / 460;
-  for (const k of ['@drlizlondon', '4 / 7', 'Start with one question', 'Ask it one clear thing.']) { assert.equal(o[k][0], 'rgba(0, 0, 0, 0.35)', k); assert.ok(Math.abs(o[k][1] - 12 * K) < 0.01 && Math.abs(o[k][2] - 2 * K) < 0.01, k + ' ' + o[k]); }
+  for (const k of ['@drlizlondon', 'Start with one question', 'Ask it one clear thing.']) { assert.equal(o[k][0], 'rgba(0, 0, 0, 0.35)', k); assert.ok(Math.abs(o[k][1] - 12 * K) < 0.01 && Math.abs(o[k][2] - 2 * K) < 0.01, k + ' ' + o[k]); }
   for (const k of ['IDEA', '1', 'Swipe']) assert.equal(o[k][1], 0, k + ' has no shadow');
 });
 await t('SOC-24 photo look is pixel-identical to before: look "photo" and no look give the same pixels, and both match the pre-SOC-24 golden hashes', async () => {
