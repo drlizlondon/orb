@@ -55,7 +55,7 @@ const worker = http.createServer((req, res) => {
     m = /^\/api\/queue\/([\w-]+)\/(hold|release)$/.exec(u.pathname);
     if (m && req.method === 'POST') {
       const it = items.find(i => i.id === m[1]); if (!it) return j(404, { ok: false });
-      if (m[2] === 'hold') { it.qstate = 'held'; it.hold = { by: body.by, at: 'x' }; } else { delete it.hold; it.qstate = 'ready'; }
+      if (m[2] === 'hold') { it.qstate = 'held'; it.hold = { by: body.by, at: 'x' }; it.decidable = false; /* queue.js isDecidable: only a coordinator hold stays decidable */ } else { delete it.hold; it.qstate = 'ready'; it.decidable = true; }
       return j(200, { ok: true, item: it });
     }
     j(404, { ok: false });
