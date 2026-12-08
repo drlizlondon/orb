@@ -1290,7 +1290,7 @@ await check('Source asserts: no en or em dash, no "calm", no Buffer or Keychain 
   assert.ok(!/[–—]/.test(src), 'dash'); assert.ok(!/calm/i.test(src), 'calm');
   assert.ok(!(/function\s+renderDeck/.test(src) && /carousel_decks_v2/.test(src) && /syncDomToState/.test(src)));
   const routes = [...new Set([...src.matchAll(/api\(\s*'(\/api\/[a-z/-]+)/g)].map(m => m[1]).concat([...src.matchAll(/api\(\s*'(\/api\/[a-z/-]+)\?/g)].map(m => m[1])))].sort();
-  assert.deepEqual(routes, ['/api/album', '/api/album-stats', '/api/concepts', '/api/concepts/', '/api/drafts/', '/api/publish', '/api/queue', '/api/queue/', '/api/reels', '/api/reels/', '/api/run-now', '/api/series', '/api/series/floor']);
+  assert.deepEqual(routes, ['/api/album', '/api/album-stats', '/api/concepts', '/api/concepts/', '/api/drafts/', '/api/publish', '/api/queue', '/api/queue/', '/api/queue/week', '/api/queue/week/', '/api/reels', '/api/reels/', '/api/run-now', '/api/series', '/api/series/floor']);
   assert.ok(/'\/api\/drafts\/' \+ encodeURIComponent\(id\) \+ '\/approve'/.test(src));
   assert.ok(!/localStorage\.setItem\(\s*LS_TOKEN[^)]*\)\s*;?\s*\n[^]*fetch\(\s*['"]http/.test(src));
   execFileSync('node', ['/Users/lizzie/NightMode/scripts/no-stray-orb-tool.mjs'], { stdio: 'pipe' });

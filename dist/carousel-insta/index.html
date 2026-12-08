@@ -239,6 +239,36 @@
   .q-act.dec .c svg { width: 20px; height: 20px; }
   .q-why { position: absolute; left: 16px; right: 16px; bottom: 70px; z-index: 7; font-size: 12px; font-weight: 700; color: #f9c9e6; text-shadow: 0 1px 2px rgba(0,0,0,0.8); pointer-events: none; }
   .q-card.has-decide.is-reel .q-info { bottom: 84px; }
+  /* SOC-110: the Week view (what is going out, by day). Same plum, pink and cream as the queue card; no new look. */
+  #q-week { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: 84px 0 32px; -webkit-overflow-scrolling: touch; }
+  #q-week h2 { font-size: 15px; font-weight: 700; margin: 18px 16px 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  #q-week h2 small { font-size: 12px; font-weight: 400; color: rgba(250,241,226,0.62); }
+  .qw-banner { margin: 8px 16px 0; padding: 10px 12px; border-radius: 12px; background: #3a1150; border: 1px solid rgba(249,201,230,0.5); font-size: 13px; font-weight: 700; }
+  .qw-banner.err { border-color: #f29bd0; }
+  .qw-chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px 0; }
+  .qw-chip { flex: none; background: transparent; color: #faf1e2; border: 2px solid #f9c9e6; border-radius: 16px; padding: 4px 12px; font: inherit; font-size: 13px; font-weight: 700; }
+  .qw-chip[aria-pressed="true"] { background: #f9c9e6; color: #3a1150; }
+  .qw-strip { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px 4px; scroll-snap-type: x proximity; scroll-padding: 0 16px; -webkit-overflow-scrolling: touch; }
+  .qw-tile { flex: 0 0 188px; scroll-snap-align: start; text-align: left; color: #faf1e2; font: inherit; background: #2c1836; border: 1px solid rgba(250,241,226,0.12); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .qw-tile .t { font-size: 18px; font-weight: 700; }
+  .qw-tile .b { font-size: 12px; font-weight: 700; color: #f9c9e6; }
+  .qw-tile .pl { font-size: 12px; line-height: 16px; color: rgba(250,241,226,0.8); margin: 0; }
+  .qw-tile .pl b { color: #faf1e2; }
+  .qw-tile .ln { font-size: 13px; line-height: 18px; margin: 0; overflow-wrap: anywhere; }
+  .qw-tile .st { font-size: 12px; font-weight: 700; color: #f29bd0; }
+  .qw-none { margin: 0 16px; font-size: 14px; color: rgba(250,241,226,0.62); }
+  .qw-ng { list-style: none; margin: 8px 16px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .qw-ng li { font-size: 12px; line-height: 16px; color: rgba(250,241,226,0.8); border-left: 3px solid #f29bd0; padding-left: 8px; overflow-wrap: anywhere; }
+  .qw-ng li b { color: #faf1e2; }
+  #q-week details { margin: 14px 16px 0; font-size: 13px; font-weight: 700; }
+  #q-week details .qw-ng { margin: 8px 0 0; }
+  #qw-sheet { position: fixed; inset: 0; z-index: 80; background: #1f1026; }
+  #qw-sheet-in { height: 100%; max-width: 520px; margin: 0 auto; overflow-y: auto; position: relative; padding: 0 16px 24px; }
+  #qw-sheet .q-bar button { left: 0; }
+  #qw-sheet p { margin: 10px 0 0; font-size: 15px; line-height: 21px; overflow-wrap: anywhere; }
+  #qw-sheet .big { font-size: 22px; font-weight: 700; }
+  #qw-sheet .dim { font-size: 13px; color: rgba(250,241,226,0.7); }
+  #qw-hold { margin-top: 18px; width: 100%; }
   #q-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; text-align: center; font-size: 16px; font-weight: 700; }
   #q-empty button { margin-top: 12px; }
   #q-toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 16px; background: #3a1150; border: 1px solid rgba(250,241,226,0.12); box-shadow: 0 10px 30px rgba(0,0,0,0.45); white-space: nowrap; }
@@ -365,8 +395,21 @@
   <div id="q-rail" aria-hidden="true"></div>
   <div id="q-msg" class="msg" role="status" aria-live="polite"></div>
   <div id="q-cards"></div>
+  <div id="q-week" hidden></div>
   <div id="q-empty" hidden><p id="q-empty-text"></p><button id="q-empty-go" class="quiet-btn" type="button" hidden>See trials</button></div>
   <div id="q-toast" hidden role="status"><span class="c"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><div><b id="q-toast-t"></b><span id="q-toast-s"></span></div></div>
+  <div id="qw-sheet" hidden>
+    <div id="qw-sheet-in" role="dialog" aria-label="Post details">
+      <div class="q-bar"><button id="qw-close" type="button">Close</button>Post details</div>
+      <p id="qw-time" class="big"></p>
+      <p id="qw-badge" class="dim"></p>
+      <p id="qw-place" class="dim"></p>
+      <p id="qw-line"></p>
+      <p id="qw-how" class="dim"></p>
+      <button id="qw-hold" class="main-btn" type="button">Hold</button>
+      <div id="qw-msg" class="msg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
   <div id="q-sheet" hidden>
     <div id="q-sheet-in" role="dialog" aria-label="Edit">
       <div class="q-bar"><button id="q-cancel" type="button">Cancel</button>Edit post</div>
@@ -1877,7 +1920,7 @@ $('reel-back').addEventListener('click', () => openTrial(reelListScroll));
 
 // ---------- SOC-70.5: the one approval queue ----------
 // The Worker (services/draft-approval, queue routes) is the only store. Counts, states and filters all come from its reply; nothing here is typed in.
-const Q_FILTERS = [['to_decide', 'To decide', true], ['needs_you', 'Needs you', true], ['trial', 'Trial', true], ['feed', 'Feed', true], ['story', 'Story', true], ['tiktok', 'TikTok', true], ['posted', 'Posted', false]];
+const Q_FILTERS = [['to_decide', 'To decide', true], ['needs_you', 'Needs you', true], ['trial', 'Trial', true], ['week', 'Week', false], ['feed', 'Feed', true], ['story', 'Story', true], ['tiktok', 'TikTok', true], ['posted', 'Posted', false]];
 const Q_DEST_NAME = { 'ig-story': 'Story', 'tiktok': 'TikTok' };
 const Q_KIND_NAME = { carousel: 'Carousel', image: 'Image', reel: 'Reel' };
 const Q_LOOKS = [['photo', 'Photo'], ['dark', 'Dark']]; // the two looks the editor has (CONCEPT_LOOKS on the Worker); no new look is minted here
@@ -2045,6 +2088,8 @@ function qRender(keepIdx) {
   const present = ['carousel', 'image', 'reel'].filter(k => q.items.some(i => i.kind === k));
   kinds.hidden = !(q.filter === 'feed' && present.length > 1);
   if (!kinds.hidden) present.forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'q-chip'; b.dataset.kind = k; b.setAttribute('aria-pressed', String(q.kind === k)); b.textContent = Q_KIND_NAME[k]; b.addEventListener('click', () => { q.kind = q.kind === k ? '' : k; qMenu(false); qRender(); }); kinds.appendChild(b); });
+  $('q-week').hidden = q.filter !== 'week';
+  if (q.filter === 'week') { qRelease(); host.innerHTML = ''; host.hidden = true; $('q-rail').innerHTML = ''; $('q-empty').hidden = true; $('q-pill').innerHTML = '<b>Week</b>'; qWeekRender(); return; }
   const shown = q.items.filter(i => !q.kind || i.kind === q.kind);
   qRelease();
   host.innerHTML = '';
@@ -2100,6 +2145,7 @@ $('q-cards').addEventListener('scroll', () => {
 }, { passive: true });
 async function qLoad(keepIdx) {
   const tok = ++qTok;
+  if (q.filter === 'week') return qWeekLoad(tok);
   let r;
   try { r = await api('/api/queue?filter=' + encodeURIComponent(q.filter)); } catch (e) { r = { status: 0, ok: false, data: {}, setup: !!e.setup }; }
   if (tok !== qTok) return;
@@ -2115,6 +2161,150 @@ async function qBadgeLoad() {
   if (!connected()) return;
   try { const r = await api('/api/queue?filter=needs_you'); if (r.ok && r.data.counts) { q.counts = r.data.counts; qBadge(); } } catch (e) {}
 }
+// ---------- SOC-110: the Week view ----------
+// What is going out, by day, from the Worker's week (GET /api/queue/week, pushed by the Mac). Reads only; Hold on a Buffer row is the week hold,
+// Hold on a queue row is the queue's own. "Stopped" is shown only when the week says the row is held; until then it says "Stopping".
+const QW_ACCT = { drliz: 'Dr Liz', rsa: 'RainbowShapeArt', 'little-luxury': 'The Little Luxury' };
+const QW_CHAN = { instagram: 'Instagram', threads: 'Threads', tiktok: 'TikTok', facebook: 'Facebook' };
+let wk = { rows: null, asOf: null, failed: false, cachedAt: '', account: '', channel: '', sheet: '', busy: false };
+const qwUk = (iso, o) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'Europe/London' }, o)).format(new Date(iso));
+const qwHm = iso => qwUk(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const qwDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date(ms));
+const qwAcct = r => QW_ACCT[r.account] || 'Unknown';
+const qwBadge = r => (QW_ACCT[r.account] ? QW_ACCT[r.account] + ' ' + (QW_CHAN[r.channel] || r.channel) : 'Unknown channel') + (r.kind === 'trial-reel' ? ' · trial' : '');
+function qwPlacement(r) { // the same words as going-out.mjs placement()
+  if (r.channel === 'threads') return ['Threads', 'On your Threads profile'];
+  if (r.channel !== 'instagram') return [QW_CHAN[r.channel] || 'Other', 'On that channel'];
+  if (r.kind === 'trial-reel') return ['Trial reel', 'Non-followers only. Not on your grid'];
+  if (r.kind === 'story') return ['Story', '24 hours. Not on your grid'];
+  if (r.kind === 'reel') return ['Reel', 'On your profile grid'];
+  if (r.kind === 'image' || r.kind === 'carousel') return [r.kind === 'carousel' ? 'Carousel' : 'Picture post', 'On your profile grid'];
+  return ['Type unknown', 'Could not tell from the queue file'];
+}
+function qwWhy(r) {
+  const w = String(r.why || '');
+  let m = /^needs-fix since (\d{4})-(\d\d)-(\d\d) \(([^)]*)\)/.exec(w);
+  if (m) return 'Needs a fix since ' + Number(m[3]) + '/' + Number(m[2]) + ': ' + m[4];
+  if (/^no twin in the queue/.test(w)) return 'Not in the queue yet (not loaded, or not passed by Muse)';
+  return w ? w.charAt(0).toUpperCase() + w.slice(1) : '';
+}
+// the one place that decides what a row is: tile (still going out) or not going
+function qwKind(r) {
+  if (r.state === 'held') return 'held';
+  if (r.state === 'needs-fix') return 'fix';
+  return 'going'; // going, waiting, stopping
+}
+function qwStatus(r) { // words for the state; "Stopped" only when the week itself says held
+  if (r.state === 'held') return r.stop === 'buffer-delete' || (r.hold && r.route === 'buffer') ? 'Stopped' : 'On hold';
+  if (r.state === 'stopping' || (r.hold && r.state !== 'held')) return 'Stopping';
+  if (r.state === 'needs-fix') return 'Needs a fix';
+  return r.state === 'waiting' ? 'Waiting' : '';
+}
+function qwFresh() { return wk.asOf && Date.now() - Date.parse(wk.asOf) <= 20 * 60000; }
+async function qWeekLoad(tok) {
+  let r; try { r = await api('/api/queue/week'); } catch (e) { r = { ok: false, data: {} }; }
+  if (tok !== qTok) return;
+  if (r.ok && Array.isArray(r.data.rows)) {
+    wk.rows = r.data.rows; wk.asOf = r.data.asOf || null; wk.failed = false; wk.cachedAt = '';
+    lsSet('orb.week', JSON.stringify({ rows: wk.rows, asOf: wk.asOf, at: new Date().toISOString() }));
+  } else {
+    let c = null; try { c = JSON.parse(lsGet('orb.week')); } catch (e) {}
+    if (c && Array.isArray(c.rows)) { wk.rows = c.rows; wk.asOf = c.asOf || null; wk.cachedAt = c.at || ''; wk.failed = false; }
+    else { wk.rows = null; wk.asOf = null; wk.failed = true; wk.cachedAt = ''; }
+  }
+  qRender();
+}
+function qwEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function qwTile(r) {
+  const b = qwEl('button', 'qw-tile'); b.type = 'button'; b.dataset.row = r.rowId; b.dataset.state = qwStatus(r) || r.state;
+  const pl = qwPlacement(r);
+  b.appendChild(qwEl('span', 't', (r.atKind === 'booked' ? '' : '~') + qwHm(r.at)));
+  b.appendChild(qwEl('span', 'b', qwBadge(r)));
+  const p = qwEl('p', 'pl'); p.appendChild(qwEl('b', '', pl[0])); p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(pl[1])); b.appendChild(p);
+  b.appendChild(qwEl('p', 'ln', String(r.line || '').slice(0, 60)));
+  const st = qwStatus(r) || (r.atKind === 'booked' ? '' : 'Not booked yet'); if (st) b.appendChild(qwEl('span', 'st', st));
+  b.addEventListener('click', () => qwOpen(r));
+  return b;
+}
+function qwNg(r) {
+  const li = document.createElement('li');
+  li.appendChild(qwEl('b', '', qwStatus(r) || 'Not going')); li.appendChild(document.createTextNode(' · ' + qwBadge(r)));
+  if (r.line) { li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(String(r.line).slice(0, 60))); }
+  const w = qwWhy(r); if (w) { li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(w)); }
+  return li;
+}
+function qWeekRender() {
+  const host = $('q-week'); host.innerHTML = '';
+  if (wk.failed || !wk.rows) { host.appendChild(qwEl('div', 'qw-banner err', 'Could not load the week. Missing data, not an empty list.')); return; }
+  if (wk.cachedAt) host.appendChild(qwEl('div', 'qw-banner err', 'Could not refresh. Showing the week as last loaded at ' + qwHm(wk.cachedAt) + '.'));
+  if (!wk.asOf) host.appendChild(qwEl('div', 'qw-banner', 'No update from your Mac yet.'));
+  else if (!qwFresh()) host.appendChild(qwEl('div', 'qw-banner', 'Last update from your Mac: ' + qwHm(wk.asOf)));
+  const accts = [...new Set(wk.rows.map(r => r.account))], chans = [...new Set(wk.rows.map(r => r.channel))];
+  const chips = qwEl('div', 'qw-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Filter the week');
+  const chip = (label, kind, val, on) => { const b = qwEl('button', 'qw-chip', label); b.type = 'button'; b.dataset.chip = kind + ':' + val; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', () => { if (kind === 'all') { wk.account = ''; wk.channel = ''; } else wk[kind] = wk[kind] === val ? '' : val; qWeekRender(); }); chips.appendChild(b); };
+  chip('All', 'all', '', !wk.account && !wk.channel);
+  accts.forEach(a => chip(QW_ACCT[a] || 'Unknown channel', 'account', a, wk.account === a));
+  chans.forEach(c => chip(QW_CHAN[c] || c, 'channel', c, wk.channel === c));
+  host.appendChild(chips);
+  const rows = wk.rows.filter(r => (!wk.account || r.account === wk.account) && (!wk.channel || r.channel === wk.channel));
+  const today = qwDay(Date.now()); const base = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10), 12);
+  for (let i = 0; i < 7; i++) {
+    const ms = base + i * 86400000, key = qwDay(ms);
+    const mine = rows.filter(r => r.at && qwDay(Date.parse(r.at)) === key).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    const tiles = mine.filter(r => qwKind(r) === 'going'), off = mine.filter(r => qwKind(r) !== 'going');
+    const h = qwEl('h2', '', (i === 0 ? 'Today · ' : i === 1 ? 'Tomorrow · ' : '') + qwUk(ms, { weekday: 'short', day: 'numeric', month: 'short' })); h.appendChild(qwEl('small', '', tiles.length + ' going out'));
+    const sec = document.createElement('section'); sec.dataset.day = key; sec.appendChild(h);
+    if (tiles.length) { const strip = qwEl('div', 'qw-strip'); tiles.forEach(r => strip.appendChild(qwTile(r))); sec.appendChild(strip); }
+    else sec.appendChild(qwEl('p', 'qw-none', 'Nothing going out'));
+    if (off.length) { const ul = qwEl('ul', 'qw-ng'); off.forEach(r => ul.appendChild(qwNg(r))); sec.appendChild(ul); }
+    host.appendChild(sec);
+  }
+  const undated = rows.filter(r => !r.at && qwKind(r) !== 'going');
+  if (undated.length) { const d = document.createElement('details'); d.appendChild(qwEl('summary', '', 'Not going, no time set (' + undated.length + ')')); const ul = qwEl('ul', 'qw-ng'); undated.forEach(r => ul.appendChild(qwNg(r))); d.appendChild(ul); host.appendChild(d); }
+}
+async function qwOpen(r) {
+  if (r.stop === 'orb-hold' && r.queueId) return qwOpenCard(r); // a queue row: the existing card, with its own Hold
+  wk.sheet = r.rowId; qwSheet();
+}
+function qwSheet() {
+  const r = (wk.rows || []).find(x => x.rowId === wk.sheet); const sh = $('qw-sheet');
+  if (!r) { sh.hidden = true; return; }
+  sh.hidden = false;
+  const pl = qwPlacement(r);
+  $('qw-time').textContent = (r.atKind === 'booked' ? '' : '~') + (r.at ? qwUk(r.at, { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + qwHm(r.at) : 'No time set');
+  $('qw-badge').textContent = qwBadge(r); $('qw-place').textContent = pl[0] + ' · ' + pl[1];
+  $('qw-line').textContent = String(r.line || '').slice(0, 60);
+  const st = qwStatus(r);
+  const buffer = r.stop === 'buffer-delete';
+  $('qw-how').textContent = (buffer ? 'Buffer posts this.' : (qwWhy(r) || '')) + (st === 'Stopping' ? ' Stopping waits for the Buffer stop step.' : st === 'Stopped' ? ' Stopped.' : '');
+  const btn = $('qw-hold'); const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  btn.hidden = !buffer;
+  btn.disabled = wk.busy || offline || r.state === 'held' || st === 'Stopping';
+  btn.textContent = offline ? 'You are offline' : st === 'Stopping' ? 'Stopping' : st === 'Stopped' ? 'Stopped' : 'Hold';
+}
+async function qwHold() {
+  const r = (wk.rows || []).find(x => x.rowId === wk.sheet); if (!r || wk.busy) return;
+  wk.busy = true; qwSheet(); clearMsg($('qw-msg'));
+  let res; try { res = await api('/api/queue/week/' + encodeURIComponent(r.rowId) + '/hold', 'POST', { by: 'lizzie', why: 'Held from Orb' }); } catch (e) { res = { ok: false, status: 0, data: {} }; }
+  wk.busy = false;
+  if (!res.ok) { (() => { const m = $('qw-msg'); m.className = 'msg err'; m.textContent = 'Could not hold it: ' + (res.status ? failText(res) : 'no connection') + '. It is still going out.'; })(); qwSheet(); return; }
+  r.hold = res.data.hold || { by: 'lizzie' }; // the week says held only after the Mac has stopped it; until then this is Stopping
+  qwSheet(); if (current === 'queue' && q.filter === 'week') qWeekRender();
+  const tok = ++qTok; qWeekLoad(tok).then(() => { if (!$('qw-sheet').hidden) qwSheet(); });
+}
+async function qwOpenCard(r) { // find the queue item behind a queue row and show its card, in the filter that holds it
+  const first = r.kind === 'trial-reel' ? 'trial' : 'feed';
+  for (const f of [first, 'to_decide', 'needs_you', first === 'trial' ? 'feed' : 'trial']) {
+    q.filter = f; q.kind = ''; await qLoad();
+    const i = q.items.findIndex(x => x.id === r.queueId);
+    if (i >= 0) { q.idx = i; $('q-cards').scrollTop = i * qCardH(); qSync(); return; }
+  }
+  qToast('Could not find it in the queue', 'Try the Trial or Feed tab.');
+}
+$('qw-close').addEventListener('click', () => { wk.sheet = ''; $('qw-sheet').hidden = true; clearMsg($('qw-msg')); });
+$('qw-hold').addEventListener('click', qwHold);
+window.addEventListener('offline', () => { if (!$('qw-sheet').hidden) qwSheet(); });
+window.addEventListener('online', () => { if (!$('qw-sheet').hidden) qwSheet(); });
 function openQueue(forceFilter) {
   show('queue'); qMenu(false);
   try { history.replaceState(null, '', location.pathname + location.search + '#queue'); } catch (e) {}
@@ -2348,10 +2538,11 @@ if (location.hash === '#draft') { try { history.replaceState(null, '', location.
 if (location.hash === '#reels' || location.hash === '#trial') { applyConnection(); openTrial(); }
 if (location.hash === '#queue') { applyConnection(); openQueue(); }
 if (location.hash === '#queue-trial') { applyConnection(); openQueue('trial'); } // 7 Dec: Portfolio Commander's Up next links here: the reels due, in posting order, to watch or Hold
+if (location.hash === '#queue-week') { applyConnection(); openQueue('week'); } // SOC-110: the morning line and Commander's front page link here: what is going out, by day, with Hold
 if (location.hash === '#queue-decide') { applyConnection(); openQueue('to_decide'); } // 4 Dec: the Telegram "new posts to decide" link always lands on To decide, never on the filter she used last (it showed approved posts)
 if (location.hash === '#series') { cards = defaultDeck().map(norm); setType('series'); renderEdit(); show('edit'); }
 applyConnection();
-if (connected()) { loadAll(); if (location.hash !== '#queue' && location.hash !== '#queue-decide' && location.hash !== '#queue-trial') qBadgeLoad(); }
+if (connected()) { loadAll(); if (location.hash !== '#queue' && location.hash !== '#queue-decide' && location.hash !== '#queue-trial' && location.hash !== '#queue-week') qBadgeLoad(); }
 </script>
 </body>
 </html>

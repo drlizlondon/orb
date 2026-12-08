@@ -134,10 +134,10 @@ const waitCards = page => page.waitForSelector('.q-card', { timeout: 8000 });
 
 await check('Q5 chips in spec order with counts from the Worker; Story and TikTok hidden at 0, shown when they hold items; Posted has no count', async () => {
   const { page, ctx } = await open(); await waitCards(page);
-  assert.deepEqual(await chips(page), ['Needs you (3)', 'Trial (4)', 'Feed (3)', 'Story (1)', 'Posted']);
+  assert.deepEqual(await chips(page), ['Needs you (3)', 'Trial (4)', 'Week', 'Feed (3)', 'Story (1)', 'Posted']);
   items = items.filter(i => i.id !== 'd-s1');
   await page.reload(); await waitCards(page);
-  assert.deepEqual(await chips(page), ['Needs you (3)', 'Trial (4)', 'Feed (3)', 'Posted']);
+  assert.deepEqual(await chips(page), ['Needs you (3)', 'Trial (4)', 'Week', 'Feed (3)', 'Posted']);
   assert.equal(await page.locator('.q-chip[aria-pressed="true"]').textContent(), 'Needs you (3)');
   await ctx.close();
 });

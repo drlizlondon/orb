@@ -1,0 +1,243 @@
+// SOC-110: Orb's Week view (#queue-week): what is going out, by day, with Hold.
+// Playwright against a local static server + a MOCKED Worker (fake token; the live Worker is never called). The mock serves the real week saved from the live Worker on 8 Dec
+// (tests/fixtures/week-live-2026-12-08.json), re-dated so its first day is tomorrow. Run: node tests/queue-week.spec.mjs   (PLAYWRIGHT_DIR / CHROMIUM_PATH / PAGE_FILE as in queue-trial.spec.mjs)
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FILE = process.env.PAGE_FILE || path.join(root, 'dist/carousel-insta/index.html');
+const require = createRequire(import.meta.url);
+const { chromium } = require(path.join(process.env.PLAYWRIGHT_DIR || '/Users/lizzie/colourpuzzle/node_modules', 'playwright'));
+const TOKEN = 'test-token-not-real-0001';
+const DAY = 86400000, MIN = 60000;
+const lon = (ms, o) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', ...o }).format(new Date(ms));
+const hm = ms => lon(ms, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const dayKey = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date(ms));
+const FIXTURE = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/week-live-2026-12-08.json'), 'utf8'));
+
+// re-date the saved week by whole days so its earliest dated row falls tomorrow (London); undated rows stay undated
+function rebase() {
+  const dated = FIXTURE.rows.filter(r => r.at).map(r => Date.parse(r.at)); const first = Math.min(...dated);
+  const t = Date.parse(dayKey(Date.now() + DAY) + 'T12:00:00Z'), f = Date.parse(dayKey(first) + 'T12:00:00Z');
+  const shift = Math.round((t - f) / DAY) * DAY;
+  return FIXTURE.rows.map(r => ({ ...JSON.parse(JSON.stringify(r)), at: r.at ? new Date(Date.parse(r.at) + shift).toISOString() : null }));
+}
+let rows = [], asOfAgo = 2 * MIN, weekStatus = 200, weekDelay = 0; let calls = []; let queueItems = [];
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS' };
+const worker = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
+  const j = (s, o) => { res.writeHead(s, { ...cors, 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+  let raw = ''; req.on('data', c => { raw += c; });
+  req.on('end', async () => {
+    const body = raw ? JSON.parse(raw) : null;
+    if (req.headers.authorization !== 'Bearer ' + TOKEN) return j(401, { ok: false });
+    if (u.pathname === '/api/concepts') return j(200, { ok: true, concepts: [] });
+    if (u.pathname === '/api/series') return j(200, { ok: true, last: 6, next: 7, assigned: [] });
+    if (u.pathname === '/api/album') return j(200, { ok: true, photos: [] });
+    if (u.pathname === '/api/album-stats') return j(200, { ok: true, stats: null });
+    if (u.pathname === '/api/reels') return j(200, { ok: true, reels: [] });
+    calls.push({ method: req.method, path: u.pathname + u.search, body });
+    if (u.pathname === '/api/queue/week' && req.method === 'GET') {
+      if (weekDelay) await new Promise(r => setTimeout(r, weekDelay));
+      if (weekStatus !== 200) return j(weekStatus, { ok: false, error: 'mock failure' });
+      const asOf = new Date(Date.now() - asOfAgo).toISOString();
+      return j(200, { ok: true, asOf, receivedAt: asOf, rows, holds: {} });
+    }
+    let m = /^\/api\/queue\/week\/([\w.-]+)\/(hold|release)$/.exec(u.pathname);
+    if (m && req.method === 'POST') {
+      const row = rows.find(r => r.rowId === m[1]); if (!row) return j(404, { ok: false });
+      if (!body || body.by !== 'lizzie' || !body.why) return j(400, { ok: false, error: 'by and why' });
+      row.hold = { by: body.by, at: new Date().toISOString() }; // the Mac has not stopped it yet: state stays going until the next push
+      return j(200, { ok: true, rowId: row.rowId, hold: row.hold });
+    }
+    if (u.pathname === '/api/queue') {
+      const f = u.searchParams.get('filter') || 'needs_you';
+      const list = f === 'trial' ? queueItems : [];
+      return j(200, { ok: true, items: list, counts: { trial: list.length, needs_you: 0 } });
+    }
+    j(404, { ok: false });
+  });
+});
+const pageHtml = fs.readFileSync(FILE);
+const site = http.createServer((req, res) => {
+  const p = req.url.split('?')[0];
+  if (p === '/') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(pageHtml); }
+  const f = path.join(root, 'dist/carousel-insta', p.slice(1));
+  if (/^\/[\w.-]+\.js$/.test(p) && fs.existsSync(f)) { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end(fs.readFileSync(f)); }
+  res.writeHead(404); res.end('no');
+});
+await new Promise(r => worker.listen(0, '127.0.0.1', r));
+await new Promise(r => site.listen(0, '127.0.0.1', r));
+const W = `http://127.0.0.1:${worker.address().port}`, S = `http://127.0.0.1:${site.address().port}/`;
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const results = [];
+const check = async (name, fn) => { rows = rebase(); asOfAgo = 2 * MIN; weekStatus = 200; weekDelay = 0; calls = []; queueItems = []; if (process.env.VERBOSE) console.log('...', name.slice(0, 60)); try { await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 25s')), 25000))]); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ' :: ' + e.message.split('\n').slice(0, 6).join(' | ')]); } };
+async function open(hash = '#queue-week') {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.route(u => !/^http:\/\/127\.0\.0\.1/.test(u.href), r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  const page = await ctx.newPage();
+  await page.addInitScript(([b, t]) => { localStorage.setItem('orb_worker_base', b); localStorage.setItem('orb_approve_token', t); }, [W, TOKEN]);
+  await page.goto(S + hash); await page.waitForSelector('#q-week section', { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(300);
+  return { page, ctx };
+}
+const goingRows = () => rows.filter(r => r.at && ['going', 'waiting', 'stopping'].includes(r.state));
+const tileText = (page, rowId) => page.locator(`.qw-tile[data-row="${rowId}"]`).innerText();
+
+await check('opens on the Week view; seven day sections; tiles in time order; counts computed from the rows; no sideways page scroll', async () => {
+  const { page, ctx } = await open();
+  assert.equal(await page.locator('#q-filter-label').textContent(), 'Week');
+  assert.equal(await page.locator('#q-week section').count(), 7);
+  const today = dayKey(Date.now());
+  const keys = await page.locator('#q-week section').evaluateAll(els => els.map(e => e.dataset.day));
+  assert.equal(keys[0], today); assert.equal(new Set(keys).size, 7);
+  for (const k of keys) {
+    const want = goingRows().filter(r => dayKey(Date.parse(r.at)) === k).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).map(r => r.rowId);
+    const got = await page.locator(`#q-week section[data-day="${k}"] .qw-tile`).evaluateAll(els => els.map(e => e.dataset.row));
+    assert.deepEqual(got.slice().sort(), want.slice().sort(), 'tiles for ' + k);
+    const times = await page.locator(`#q-week section[data-day="${k}"] .qw-tile .t`).allTextContents();
+    assert.deepEqual(times.map(t => t.replace('~', '')), times.map(t => t.replace('~', '')).slice().sort(), 'time order ' + k);
+    assert.equal(await page.locator(`#q-week section[data-day="${k}"] h2 small`).textContent(), want.length + ' going out');
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth && document.getElementById('q-week').scrollWidth <= document.getElementById('q-week').clientWidth), true, 'no sideways page scroll');
+  assert.equal(await page.locator('.qw-strip').first().evaluate(e => getComputedStyle(e).overflowX), 'auto');
+  await ctx.close();
+});
+await check('filter chips come from the rows present (account and channel) and filter the tiles', async () => {
+  const { page, ctx } = await open();
+  const want = ['All', ...new Set(rows.map(r => ({ drliz: 'Dr Liz', rsa: 'RainbowShapeArt' })[r.account])), ...new Set(rows.map(r => ({ instagram: 'Instagram', threads: 'Threads' })[r.channel]))];
+  assert.deepEqual(await page.locator('.qw-chip').allTextContents(), want);
+  await page.locator('.qw-chip[data-chip="channel:threads"]').click();
+  const n = await page.locator('.qw-tile').count();
+  assert.equal(n, goingRows().filter(r => r.channel === 'threads').length);
+  await ctx.close();
+});
+await check('each tile says where it lands in going-out.mjs words; projected times carry "~", booked ones do not', async () => {
+  const { page, ctx } = await open();
+  const reel = rows.find(r => r.account === 'rsa' && r.state === 'going'); const th = rows.find(r => r.channel === 'threads' && r.state === 'going'); const plan = rows.find(r => r.state === 'waiting');
+  let t = await tileText(page, reel.rowId); assert.ok(t.includes('Reel') && t.includes('On your profile grid'), t); assert.ok(t.includes(hm(Date.parse(reel.at))) && !t.includes('~'), t);
+  t = await tileText(page, th.rowId); assert.ok(t.includes('Threads') && t.includes('On your Threads profile'), t);
+  t = await tileText(page, plan.rowId); assert.ok(t.includes('~' + hm(Date.parse(plan.at))), t);
+  assert.ok(t.includes('Not booked yet') || t.includes('Waiting'));
+  assert.ok((await page.locator('.qw-tile .ln').allTextContents()).every(s => s.length <= 60));
+  // the trial / story / carousel words, with a synthetic row each
+  rows.push({ ...reel, rowId: 'x.trial', id: 'x-trial', kind: 'trial-reel', account: 'drliz', state: 'going', atKind: 'projected', stop: 'none', at: new Date(Date.now() + 3 * 3600000).toISOString() });
+  await page.evaluate(() => { document.querySelector('.qw-chip').click(); }); await ctx.close();
+  const o = await open(); t = await tileText(o.page, 'x.trial'); assert.ok(t.includes('Trial reel') && t.includes('Non-followers only. Not on your grid') && t.includes('~'), t);
+  await o.ctx.close();
+});
+await check('held and needs-fix rows are listed with the reason in plain words, with no posting time', async () => {
+  // the saved week has no dated held row (its held and needs-fix rows carry no time), so one booked row is held here, as the Mac reports a coordinator hold
+  const held = rows.find(r => r.stop === 'buffer-delete' && r.state === 'going' && r.account === 'rsa'); Object.assign(held, { state: 'held', why: 'on hold (coordinator)', stop: 'none' });
+  const { page, ctx } = await open();
+  const li = page.locator(`#q-week section[data-day="${dayKey(Date.parse(held.at))}"] .qw-ng li`).filter({ hasText: 'On hold (coordinator)' });
+  assert.equal(await li.count(), 1);
+  assert.ok(!(await li.innerText()).includes(hm(Date.parse(held.at))), 'no posting time on a held row');
+  assert.equal(await page.locator(`.qw-tile[data-row="${held.rowId}"]`).count(), 0, 'a held row is not a tile');
+  const fixes = await page.locator('#q-week details').innerText(); assert.ok(/Needs a fix since 5\/12: safe zones/.test(await page.locator('#q-week details').evaluate(e => e.textContent)), fixes.slice(0, 200));
+  assert.ok((await page.locator('#q-week details summary').textContent()).startsWith('Not going, no time set ('));
+  await ctx.close();
+});
+await check('a Buffer row opens a sheet (caption line, time, "Buffer posts this", Hold); Hold sends the week hold and the tile says Stopping, never Stopped', async () => {
+  const { page, ctx } = await open();
+  const row = rows.find(r => r.stop === 'buffer-delete' && r.state === 'going' && r.account === 'rsa');
+  await page.locator(`.qw-tile[data-row="${row.rowId}"]`).click();
+  assert.equal(await page.locator('#qw-sheet').isVisible(), true);
+  assert.equal(await page.locator('#qw-line').textContent(), row.line.slice(0, 60));
+  assert.ok((await page.locator('#qw-time').textContent()).endsWith(hm(Date.parse(row.at))));
+  assert.ok((await page.locator('#qw-how').textContent()).includes('Buffer posts this.'));
+  assert.equal(await page.locator('#qw-hold').textContent(), 'Hold');
+  weekDelay = 1500; // the week itself is slow to report back: until it says held, the sheet must read Stopping
+  await page.locator('#qw-hold').click(); await page.waitForTimeout(500);
+  const h = calls.find(c => /\/hold$/.test(c.path));
+  assert.equal(h.method, 'POST'); assert.equal(h.path, '/api/queue/week/' + row.rowId + '/hold'); assert.equal(h.body.by, 'lizzie');
+  assert.equal(await page.locator('#qw-hold').textContent(), 'Stopping');
+  assert.ok((await page.locator('#qw-how').textContent()).includes('Stopping waits for the Buffer stop step.'));
+  await page.locator('#qw-close').click();
+  const t = await tileText(page, row.rowId); assert.ok(t.includes('Stopping') && !t.includes('Stopped'), t);
+  await ctx.close();
+});
+await check('Stopping stays until the week says held; then the row says Stopped and has no posting time', async () => {
+  const row = rows.find(r => r.stop === 'buffer-delete' && r.state === 'going');
+  row.state = 'stopping'; row.hold = { by: 'lizzie', at: new Date().toISOString() };
+  let o = await open(); let t = await tileText(o.page, row.rowId);
+  assert.ok(t.includes('Stopping') && !/Stopped/.test(t), 'state stopping must not read Stopped: ' + t);
+  await o.ctx.close();
+  row.state = 'held';
+  o = await open();
+  assert.equal(await o.page.locator(`.qw-tile[data-row="${row.rowId}"]`).count(), 0, 'a held row has no tile (so no posting time)');
+  const li = o.page.locator('#q-week .qw-ng li').filter({ hasText: 'Stopped' }).filter({ hasText: row.line.slice(0, 20) });
+  assert.ok(await li.count() >= 1); assert.ok(!(await li.first().innerText()).includes(hm(Date.parse(row.at))));
+  await o.ctx.close();
+});
+await check('a queue row (stop orb-hold) opens the existing queue card, not the sheet', async () => {
+  const at = new Date(Date.now() + 5 * 3600000).toISOString();
+  rows.push({ id: 'r-a', rowId: 'drliz.instagram.r-a', account: 'drliz', channel: 'instagram', kind: 'trial-reel', at, atKind: 'projected', route: 'ig-api', state: 'going', why: '', line: 'A queue reel', stop: 'orb-hold', queueId: 'r-a', thumb: null });
+  queueItems = [{ id: 'r-b', kind: 'reel', account: 'drliz', dest: ['ig-trial'], title: 'B', caption: 'Other', media: { video: '/api/reels/r-b/video' }, qstate: 'ready', trialRank: 1, trialSlot: at }, { id: 'r-a', kind: 'reel', account: 'drliz', dest: ['ig-trial'], title: 'A', caption: 'Queue card caption', media: { video: '/api/reels/r-a/video' }, qstate: 'ready', trialRank: 2, trialSlot: at }];
+  const { page, ctx } = await open();
+  await page.locator('.qw-tile[data-row="drliz.instagram.r-a"]').click(); await page.waitForSelector('.q-card');
+  assert.equal(await page.locator('#qw-sheet').isVisible(), false);
+  assert.equal(await page.locator('#q-week').isVisible(), false);
+  assert.equal(await page.locator('#q-filter-label').textContent(), 'Trial');
+  assert.ok(await page.locator('.q-card[data-id="r-a"]').count());
+  await ctx.close();
+});
+await check('asOf older than 20 minutes shows "Last update from your Mac: HH:MM"; a fresh week shows no banner', async () => {
+  let o = await open(); assert.equal(await o.page.locator('.qw-banner').count(), 0); await o.ctx.close();
+  asOfAgo = 40 * MIN; const stamp = hm(Date.now() - asOfAgo);
+  o = await open();
+  assert.equal(await o.page.locator('.qw-banner').first().textContent(), 'Last update from your Mac: ' + stamp);
+  await o.ctx.close();
+});
+await check('a day with no rows says "Nothing going out"', async () => {
+  rows = rows.filter(r => !r.at || dayKey(Date.parse(r.at)) !== dayKey(Date.now() + 2 * DAY));
+  const { page, ctx } = await open();
+  assert.equal(await page.locator(`#q-week section[data-day="${dayKey(Date.now() + 2 * DAY)}"] .qw-none`).textContent(), 'Nothing going out');
+  await ctx.close();
+});
+await check('a failed load says "Could not load the week. Missing data, not an empty list." and draws no empty days', async () => {
+  weekStatus = 500;
+  const { page, ctx } = await open(); await page.waitForSelector('.qw-banner');
+  assert.equal(await page.locator('.qw-banner').textContent(), 'Could not load the week. Missing data, not an empty list.');
+  assert.equal(await page.locator('#q-week section').count(), 0);
+  await ctx.close();
+});
+await check('offline: the last loaded week stays with its time, and Hold is disabled saying "You are offline"', async () => {
+  const { page, ctx } = await open();
+  const row = rows.find(r => r.stop === 'buffer-delete' && r.state === 'going');
+  await ctx.setOffline(true);
+  await page.locator(`.qw-tile[data-row="${row.rowId}"]`).click();
+  assert.equal(await page.locator('#qw-hold').textContent(), 'You are offline'); assert.equal(await page.locator('#qw-hold').isDisabled(), true);
+  assert.equal(calls.filter(c => /hold$/.test(c.path)).length, 0);
+  await ctx.close();
+});
+await check('a failed refresh shows the last loaded week with the time it was loaded', async () => {
+  const o = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await o.route(u => !/^http:\/\/127\.0\.0\.1/.test(u.href), r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  const p2 = await o.newPage();
+  await p2.addInitScript(([b, t]) => { localStorage.setItem('orb_worker_base', b); localStorage.setItem('orb_approve_token', t); }, [W, TOKEN]);
+  await p2.goto(S + '#queue-week'); await p2.waitForSelector('.qw-tile');
+  weekStatus = 500; const p3 = await o.newPage(); await p3.goto(S + '#queue-week'); await p3.waitForSelector('.qw-tile');
+  assert.ok((await p3.locator('.qw-banner').first().textContent()).startsWith('Could not refresh. Showing the week as last loaded at '), await p3.locator('.qw-banner').first().textContent());
+  await o.close();
+});
+await check('G1 an empty week draws seven "Nothing going out" days and no tile', async () => {
+  rows = [];
+  const { page, ctx } = await open();
+  assert.equal(await page.locator('.qw-none').count(), 7); assert.equal(await page.locator('.qw-tile').count(), 0);
+  await ctx.close();
+});
+await check('other queue tabs still open: Trial tab is reachable from the Week menu', async () => {
+  const { page, ctx } = await open();
+  await page.locator('#q-filter-btn').click(); await page.locator('.q-chip[data-filter="trial"]').click(); await page.waitForTimeout(300);
+  assert.equal(await page.locator('#q-week').isVisible(), false);
+  await ctx.close();
+});
+await browser.close(); worker.close(); site.close();
+for (const [s, n] of results) console.log(s, n);
+console.log(`${results.filter(r => r[0] === 'PASS').length} passed, ${results.filter(r => r[0] === 'FAIL').length} failed`);
+process.exit(results.some(r => r[0] === 'FAIL') ? 1 : 0);

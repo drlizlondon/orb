@@ -1,0 +1,30 @@
+// SOC-110: renders sample PNGs of the Week view at 390x844 from the saved live week (mock Worker, fake token). Run: node tests/render-week-sample.mjs <outDir>
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const out = process.argv[2]; if (!out) { console.error('usage: node tests/render-week-sample.mjs <outDir>'); process.exit(2); }
+const require = createRequire(import.meta.url);
+const { chromium } = require(path.join(process.env.PLAYWRIGHT_DIR || '/Users/lizzie/colourpuzzle/node_modules', 'playwright'));
+const DAY = 86400000, key = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date(ms));
+const fx = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/week-live-2026-12-08.json'), 'utf8'));
+const first = Math.min(...fx.rows.filter(r => r.at).map(r => Date.parse(r.at)));
+const shift = Math.round((Date.parse(key(Date.now() + DAY) + 'T12:00:00Z') - Date.parse(key(first) + 'T12:00:00Z')) / DAY) * DAY;
+const rows = fx.rows.map(r => ({ ...r, at: r.at ? new Date(Date.parse(r.at) + shift).toISOString() : null }));
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+const w = http.createServer((req, res) => { if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); } res.writeHead(200, { ...cors, 'content-type': 'application/json' }); res.end(JSON.stringify(req.url.startsWith('/api/queue/week') ? { ok: true, asOf: new Date(Date.now() - 2 * 60000).toISOString(), rows } : { ok: true, items: [], counts: {}, concepts: [], photos: [], reels: [] })); }).listen(0);
+const html = fs.readFileSync(path.join(root, 'dist/carousel-insta/index.html'));
+const s = http.createServer((q, r) => { const f = path.join(root, 'dist/carousel-insta', q.url.split('?')[0]); if (/\.js$/.test(f) && fs.existsSync(f)) { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(fs.readFileSync(f)); } r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(0);
+const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+await ctx.route(u => !/^http:\/\/127\.0\.0\.1/.test(u.href), r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+const page = await ctx.newPage();
+await page.addInitScript(([base, t]) => { localStorage.setItem('orb_worker_base', base); localStorage.setItem('orb_approve_token', t); }, [`http://127.0.0.1:${w.address().port}`, 'test-token-not-real-0001']);
+await page.goto(`http://127.0.0.1:${s.address().port}/#queue-week`); await page.waitForSelector('.qw-tile'); await page.waitForTimeout(400);
+fs.mkdirSync(out, { recursive: true });
+await page.screenshot({ path: path.join(out, 'week-view-sample.png') });
+await page.locator('.qw-tile[data-state=""], .qw-tile').filter({ hasText: 'RainbowShapeArt Instagram' }).first().click(); await page.waitForTimeout(300);
+await page.screenshot({ path: path.join(out, 'week-view-sheet.png') });
+await b.close(); w.close(); s.close(); console.log('wrote', out);
