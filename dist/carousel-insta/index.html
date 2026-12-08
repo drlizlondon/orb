@@ -2089,7 +2089,7 @@ function qRender(keepIdx) {
   kinds.hidden = !(q.filter === 'feed' && present.length > 1);
   if (!kinds.hidden) present.forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'q-chip'; b.dataset.kind = k; b.setAttribute('aria-pressed', String(q.kind === k)); b.textContent = Q_KIND_NAME[k]; b.addEventListener('click', () => { q.kind = q.kind === k ? '' : k; qMenu(false); qRender(); }); kinds.appendChild(b); });
   $('q-week').hidden = q.filter !== 'week';
-  if (q.filter === 'week') { qRelease(); host.innerHTML = ''; host.hidden = true; $('q-rail').innerHTML = ''; $('q-empty').hidden = true; $('q-pill').innerHTML = '<b>Week</b>'; qWeekRender(); return; }
+  if (q.filter === 'week') { qRelease(); host.innerHTML = ''; host.hidden = true; $('q-rail').innerHTML = ''; $('q-empty').hidden = true; $('q-pill').innerHTML = ''; qWeekRender(); return; }
   const shown = q.items.filter(i => !q.kind || i.kind === q.kind);
   qRelease();
   host.innerHTML = '';
@@ -2239,6 +2239,7 @@ function qWeekRender() {
   if (wk.cachedAt) host.appendChild(qwEl('div', 'qw-banner err', 'Could not refresh. Showing the week as last loaded at ' + qwHm(wk.cachedAt) + '.'));
   if (!wk.asOf) host.appendChild(qwEl('div', 'qw-banner', 'No update from your Mac yet.'));
   else if (!qwFresh()) host.appendChild(qwEl('div', 'qw-banner', 'Last update from your Mac: ' + qwHm(wk.asOf)));
+  { const n = wk.rows.filter(r => r.at && qwKind(r) === 'going' && Date.parse(r.at) >= Date.now() && Date.parse(r.at) < Date.now() + 7 * 86400000).length; $('q-pill').innerHTML = '<b>' + n + '</b> going out this week'; }
   const accts = [...new Set(wk.rows.map(r => r.account))], chans = [...new Set(wk.rows.map(r => r.channel))];
   const chips = qwEl('div', 'qw-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Filter the week');
   const chip = (label, kind, val, on) => { const b = qwEl('button', 'qw-chip', label); b.type = 'button'; b.dataset.chip = kind + ':' + val; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', () => { if (kind === 'all') { wk.account = ''; wk.channel = ''; } else wk[kind] = wk[kind] === val ? '' : val; qWeekRender(); }); chips.appendChild(b); };
