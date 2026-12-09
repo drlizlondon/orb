@@ -119,6 +119,8 @@ await check('filter chips: one per real destination (account + channel) in the r
   await ctx.close();
 });
 await check('G6 two chips can never be pressed at once; the RSA chip shows RSA rows (the 9 Dec "0 going out" bug)', async () => {
+  const rsa0 = rows.find(r => r.account === 'rsa' && r.state === 'going');
+  rows.push({ ...rsa0, rowId: 'x.drig', id: 'x-drig', account: 'drliz', channel: 'instagram', kind: 'reel', state: 'going', stop: 'none' }); // a Dr Liz Instagram row that is going, so an account-blind filter shows it under the RSA chip
   const { page, ctx } = await open();
   const labels = await page.locator('.qw-chip').allTextContents();
   for (const l of labels) {

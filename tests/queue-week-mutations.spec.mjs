@@ -20,7 +20,7 @@ const MUT = [
   ['projected times lose their ~', rep("(r.atKind === 'booked' ? '' : '~') + qwHm(r.at)));", "qwHm(r.at)));")],
   ['the hold is sent as the coordinator', rep("{ by: 'lizzie', why: 'Held from Orb' }", "{ by: 'coordinator', why: 'Held from Orb' }")],
   ['the #queue-week address is ignored', rep("if (location.hash === '#queue-week') { applyConnection(); openQueue('week'); }", "")],
-  ['two chips can be pressed at once (a chip toggles instead of selecting)', rep("b.addEventListener('click', () => { wk.dest = key; qWeekRender(); });", "b.addEventListener('click', () => { wk.dest = key; qWeekRender(); b.setAttribute('aria-pressed', 'true'); });")],
+  ['two chips can be pressed at once (a chip toggles instead of selecting)', rep("b.addEventListener('click', () => { wk.dest = key; qWeekRender(); });", "b.addEventListener('click', () => { wk.dest = key; b.setAttribute('aria-pressed', 'true'); });")],
   ['the destination filter ignores the account (RSA chip shows Dr Liz rows)', rep("!wk.dest || qwDestKey(r) === wk.dest", "!wk.dest || r.channel === wk.dest.split('/')[1]")],
   ['next week does not move the days', rep("const ms = base + (wk.offset * 7 + i) * 86400000", "const ms = base + i * 86400000")],
   ['the Next button goes back a week', rep("nb('\\u203a', 'Next week', 1)", "nb('\\u203a', 'Next week', -1)")],
@@ -31,6 +31,7 @@ const MUT = [
 ];
 let bad = 0;
 for (const [name, fn] of MUT) {
+  if (process.env.MUT_ONLY && !name.includes(process.env.MUT_ONLY)) continue; // run a subset: MUT_ONLY='chip' node tests/queue-week-mutations.spec.mjs
   let mutated; try { mutated = fn(SRC); } catch (e) { console.log('BROKEN MUTATION', name, e.message); bad++; continue; }
   const f = path.join(os.tmpdir(), 'orb-week-mut-' + process.pid + '.html'); fs.writeFileSync(f, mutated);
   const r = spawnSync('node', [path.join(here, 'queue-week.spec.mjs')], { env: { ...process.env, PAGE_FILE: f }, encoding: 'utf8', timeout: 300000 });
