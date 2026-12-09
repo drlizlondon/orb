@@ -91,9 +91,9 @@ const tileText = (page, rowId) => page.locator(`.qw-tile[data-row="${rowId}"]`).
 await check('opens on the Week view; seven day sections; tiles in time order; counts computed from the rows; no sideways page scroll', async () => {
   const { page, ctx } = await open();
   assert.equal(await page.locator('#q-filter-label').textContent(), 'Week');
-  assert.equal(await page.locator('#q-week section').count(), 7);
+  assert.equal(await page.locator('#q-week section[data-day]').count(), 7);
   const today = dayKey(Date.now());
-  const keys = await page.locator('#q-week section').evaluateAll(els => els.map(e => e.dataset.day));
+  const keys = await page.locator('#q-week section[data-day]').evaluateAll(els => els.map(e => e.dataset.day));
   assert.equal(keys[0], today); assert.equal(new Set(keys).size, 7);
   for (const k of keys) {
     const want = goingRows().filter(r => dayKey(Date.parse(r.at)) === k).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).map(r => r.rowId);
@@ -104,42 +104,107 @@ await check('opens on the Week view; seven day sections; tiles in time order; co
     assert.equal(await page.locator(`#q-week section[data-day="${k}"] h2 small`).textContent(), want.length + ' going out');
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth && document.getElementById('q-week').scrollWidth <= document.getElementById('q-week').clientWidth), true, 'no sideways page scroll');
-  assert.equal(await page.locator('.qw-strip').first().evaluate(e => getComputedStyle(e).overflowX), 'auto');
+  assert.equal(await page.locator('.qw-strip').first().evaluate(e => getComputedStyle(e).flexDirection), 'column', 'posts stack, no sideways strip');
   await ctx.close();
 });
-await check('filter chips come from the rows present (account and channel) and filter the tiles', async () => {
+await check('filter chips: one per real destination (account + channel) in the rows, plus All; All is pressed first', async () => {
   const { page, ctx } = await open();
-  const want = ['All', ...new Set(rows.map(r => ({ drliz: 'Dr Liz', rsa: 'RainbowShapeArt' })[r.account])), ...new Set(rows.map(r => ({ instagram: 'Instagram', threads: 'Threads' })[r.channel]))];
+  const L = r => ({ drliz: 'Dr Liz', rsa: 'RainbowShapeArt' })[r.account] + ' ' + ({ instagram: 'Instagram', threads: 'Threads' })[r.channel];
+  const want = ['All', ...new Set(rows.map(L))];
   assert.deepEqual(await page.locator('.qw-chip').allTextContents(), want);
-  await page.locator('.qw-chip[data-chip="channel:threads"]').click();
-  const n = await page.locator('.qw-tile').count();
-  assert.equal(n, goingRows().filter(r => r.channel === 'threads').length);
+  assert.equal(await page.locator('.qw-chip[aria-pressed="true"]').count(), 1);
+  assert.equal(await page.locator('.qw-chip').first().getAttribute('aria-pressed'), 'true');
+  await page.locator('.qw-chip', { hasText: 'Dr Liz Threads' }).click();
+  assert.equal(await page.locator('.qw-tile').count(), goingRows().filter(r => r.account === 'drliz' && r.channel === 'threads').length);
+  await ctx.close();
+});
+await check('G6 two chips can never be pressed at once; the RSA chip shows RSA rows (the 9 Dec "0 going out" bug)', async () => {
+  const { page, ctx } = await open();
+  const labels = await page.locator('.qw-chip').allTextContents();
+  for (const l of labels) {
+    await page.locator('.qw-chip', { hasText: new RegExp('^' + l + '$') }).click();
+    assert.equal(await page.locator('.qw-chip[aria-pressed="true"]').count(), 1, 'one pressed after ' + l);
+    assert.equal(await page.locator('.qw-chip[aria-pressed="true"]').textContent(), l);
+  }
+  // Threads then RSA: both taps, still one chip, RSA rows shown
+  await page.locator('.qw-chip', { hasText: 'Dr Liz Threads' }).click(); await page.locator('.qw-chip', { hasText: 'RainbowShapeArt Instagram' }).click();
+  assert.equal(await page.locator('.qw-chip[aria-pressed="true"]').count(), 1);
+  const want = goingRows().filter(r => r.account === 'rsa');
+  assert.ok(want.length > 0);
+  const got = await page.locator('.qw-tile').evaluateAll(els => els.map(e => e.dataset.row));
+  assert.deepEqual(got.slice().sort(), want.map(r => r.rowId).sort());
+  assert.ok(!(await page.locator('#q-week').innerText()).includes('Dr Liz Threads going'), 'no leftover');
+  await ctx.close();
+});
+await check('week navigation: next and previous week move seven days, labels read Next week / Last week / This week, 44px targets', async () => {
+  const { page, ctx } = await open();
+  assert.equal(await page.locator('.qw-nav .lbl').evaluate(e => e.firstChild.textContent), 'This week');
+  const box = await page.locator('[data-nav="next"]').boundingBox(); assert.ok(box.width >= 44 && box.height >= 44, JSON.stringify(box));
+  const first = () => page.locator('#q-week section[data-day]').first().getAttribute('data-day');
+  const d0 = await first();
+  await page.locator('[data-nav="next"]').click();
+  assert.equal(await page.locator('.qw-nav .lbl').evaluate(e => e.firstChild.textContent), 'Next week');
+  assert.equal(await first(), dayKey(Date.parse(d0 + 'T12:00:00Z') + 7 * DAY));
+  await page.locator('[data-nav="next"]').click();
+  assert.ok(/ to /.test(await page.locator('.qw-nav .lbl').textContent()), 'a date range beyond next week');
+  await page.locator('[data-nav="prev"]').click(); await page.locator('[data-nav="prev"]').click(); await page.locator('[data-nav="prev"]').click();
+  assert.equal(await page.locator('.qw-nav .lbl').evaluate(e => e.firstChild.textContent), 'Last week');
+  assert.equal(await first(), dayKey(Date.parse(d0 + 'T12:00:00Z') - 7 * DAY));
+  await page.locator('[data-nav="next"]').click();
+  assert.equal(await page.locator('.qw-nav .lbl').evaluate(e => e.firstChild.textContent), 'This week');
+  assert.equal(await first(), d0);
+  await ctx.close();
+});
+await check('at 390px no day container, strip or tile overflows sideways, and every tile is inside the viewport', async () => {
+  const { page, ctx } = await open();
+  const bad = await page.evaluate(() => {
+    const out = []; const W = window.innerWidth;
+    document.querySelectorAll('#q-week section, .qw-strip, .qw-tile, .qw-chips, .qw-ng').forEach(e => { if (e.scrollWidth > e.clientWidth + 1) out.push('scroll ' + e.className + e.tagName); const r = e.getBoundingClientRect(); if (r.right > W + 1 || r.left < -1) out.push('outside ' + e.className + e.tagName); });
+    return out;
+  });
+  assert.deepEqual(bad, []);
+  assert.ok(await page.locator('.qw-tile').count() > 0);
+  await ctx.close();
+});
+await check('Not going: one section at the end, grouped On hold / Needs a fix / Waiting for Muse, each row has its text and its why, counts computed from rows', async () => {
+  const { page, ctx } = await open();
+  const off = rows.filter(r => r.state === 'held' || r.state === 'needs-fix');
+  const grp = r => r.state === 'needs-fix' ? 'Needs a fix' : /^no twin/.test(r.why) ? 'Waiting for Muse' : 'On hold';
+  for (const g of ['On hold', 'Needs a fix', 'Waiting for Muse']) {
+    const n = off.filter(r => grp(r) === g).length;
+    assert.equal(await page.locator(`#qw-notgoing h3[data-group="${g}"]`).count(), n ? 1 : 0, g);
+    if (n) assert.ok((await page.locator(`#qw-notgoing h3[data-group="${g}"]`).textContent()).includes('(' + n + ')'), g + ' count');
+  }
+  assert.equal(await page.locator('#qw-notgoing li').count(), off.length);
+  const nf = off.find(r => r.state === 'needs-fix');
+  const li = await page.locator(`#qw-notgoing li[data-row="${nf.rowId}"]`).innerText();
+  assert.ok(li.includes(nf.line.slice(0, 20)) && /Needs a fix since \d+\/\d+: safe zones/.test(li), li);
+  assert.equal(await page.locator('#qw-notgoing button').count(), 0, 'no Play button: the week data carries no video link');
   await ctx.close();
 });
 await check('each tile says where it lands in going-out.mjs words; projected times carry "~", booked ones do not', async () => {
   const { page, ctx } = await open();
   const reel = rows.find(r => r.account === 'rsa' && r.state === 'going'); const th = rows.find(r => r.channel === 'threads' && r.state === 'going'); const plan = rows.find(r => r.state === 'waiting');
-  let t = await tileText(page, reel.rowId); assert.ok(t.includes('Reel') && t.includes('On your profile grid'), t); assert.ok(t.includes(hm(Date.parse(reel.at))) && !t.includes('~'), t);
-  t = await tileText(page, th.rowId); assert.ok(t.includes('Threads') && t.includes('On your Threads profile'), t);
+  let t = await tileText(page, reel.rowId); assert.ok(t.includes('Reel') && t.includes(reel.line.slice(0, 20)), t); assert.ok(t.includes(hm(Date.parse(reel.at))) && !t.includes('~'), t);
+  t = await tileText(page, th.rowId); assert.ok(t.includes('Threads') && t.includes(th.line.slice(0, 20)), t);
   t = await tileText(page, plan.rowId); assert.ok(t.includes('~' + hm(Date.parse(plan.at))), t);
   assert.ok(t.includes('Not booked yet') || t.includes('Waiting'));
-  assert.ok((await page.locator('.qw-tile .ln').allTextContents()).every(s => s.length <= 60));
+  assert.ok((await page.locator('.qw-tile .ln').allTextContents()).every(s => s.length <= 140));
   // the trial / story / carousel words, with a synthetic row each
   rows.push({ ...reel, rowId: 'x.trial', id: 'x-trial', kind: 'trial-reel', account: 'drliz', state: 'going', atKind: 'projected', stop: 'none', at: new Date(Date.now() + 3 * 3600000).toISOString() });
   await page.evaluate(() => { document.querySelector('.qw-chip').click(); }); await ctx.close();
-  const o = await open(); t = await tileText(o.page, 'x.trial'); assert.ok(t.includes('Trial reel') && t.includes('Non-followers only. Not on your grid') && t.includes('~'), t);
+  const o = await open(); t = await tileText(o.page, 'x.trial'); assert.ok(t.includes('Trial reel') && t.includes('~'), t);
   await o.ctx.close();
 });
 await check('held and needs-fix rows are listed with the reason in plain words, with no posting time', async () => {
   // the saved week has no dated held row (its held and needs-fix rows carry no time), so one booked row is held here, as the Mac reports a coordinator hold
   const held = rows.find(r => r.stop === 'buffer-delete' && r.state === 'going' && r.account === 'rsa'); Object.assign(held, { state: 'held', why: 'on hold (coordinator)', stop: 'none' });
   const { page, ctx } = await open();
-  const li = page.locator(`#q-week section[data-day="${dayKey(Date.parse(held.at))}"] .qw-ng li`).filter({ hasText: 'On hold (coordinator)' });
+  const li = page.locator(`#qw-notgoing li[data-row="${held.rowId}"]`);
   assert.equal(await li.count(), 1);
   assert.ok(!(await li.innerText()).includes(hm(Date.parse(held.at))), 'no posting time on a held row');
   assert.equal(await page.locator(`.qw-tile[data-row="${held.rowId}"]`).count(), 0, 'a held row is not a tile');
-  const fixes = await page.locator('#q-week details').innerText(); assert.ok(/Needs a fix since 5\/12: safe zones/.test(await page.locator('#q-week details').evaluate(e => e.textContent)), fixes.slice(0, 200));
-  assert.ok((await page.locator('#q-week details summary').textContent()).startsWith('Not going, no time set ('));
+  assert.ok(/Needs a fix since 5\/12: safe zones/.test(await page.locator('#qw-notgoing').evaluate(e => e.textContent)));
   await ctx.close();
 });
 await check('a Buffer row opens a sheet (caption line, time, "Buffer posts this", Hold); Hold sends the week hold and the tile says Stopping, never Stopped', async () => {
@@ -170,7 +235,7 @@ await check('Stopping stays until the week says held; then the row says Stopped 
   row.state = 'held';
   o = await open();
   assert.equal(await o.page.locator(`.qw-tile[data-row="${row.rowId}"]`).count(), 0, 'a held row has no tile (so no posting time)');
-  const li = o.page.locator('#q-week .qw-ng li').filter({ hasText: 'Stopped' }).filter({ hasText: row.line.slice(0, 20) });
+  const li = o.page.locator('#qw-notgoing li').filter({ hasText: row.line.slice(0, 20) });
   assert.ok(await li.count() >= 1); assert.ok(!(await li.first().innerText()).includes(hm(Date.parse(row.at))));
   await o.ctx.close();
 });
@@ -228,7 +293,7 @@ await check('a failed refresh shows the last loaded week with the time it was lo
 await check('G1 an empty week draws seven "Nothing going out" days and no tile', async () => {
   rows = [];
   const { page, ctx } = await open();
-  assert.equal(await page.locator('.qw-none').count(), 7); assert.equal(await page.locator('.qw-tile').count(), 0);
+  assert.equal(await page.locator('.qw-none').count(), 7); assert.equal(await page.locator('.qw-tile').count(), 0); assert.equal(await page.locator('#qw-notgoing').count(), 0); assert.equal(await page.locator('.qw-chip').count(), 1);
   await ctx.close();
 });
 await check('other queue tabs still open: Trial tab is reachable from the Week menu', async () => {

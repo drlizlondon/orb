@@ -245,23 +245,28 @@
   #q-week h2 small { font-size: 12px; font-weight: 400; color: rgba(250,241,226,0.62); }
   .qw-banner { margin: 8px 16px 0; padding: 10px 12px; border-radius: 12px; background: #3a1150; border: 1px solid rgba(249,201,230,0.5); font-size: 13px; font-weight: 700; }
   .qw-banner.err { border-color: #f29bd0; }
-  .qw-chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px 0; }
+  .qw-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 0; }
+  .qw-nav button { min-width: 44px; min-height: 44px; background: transparent; color: #faf1e2; border: 2px solid #f9c9e6; border-radius: 22px; font: inherit; font-size: 22px; font-weight: 700; line-height: 1; }
+  .qw-nav .lbl { flex: 1; text-align: center; font-size: 15px; font-weight: 700; }
+  .qw-nav .lbl small { display: block; font-size: 12px; font-weight: 400; color: rgba(250,241,226,0.62); }
+  .qw-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px 0; }
   .qw-chip { flex: none; background: transparent; color: #faf1e2; border: 2px solid #f9c9e6; border-radius: 16px; padding: 4px 12px; font: inherit; font-size: 13px; font-weight: 700; }
   .qw-chip[aria-pressed="true"] { background: #f9c9e6; color: #3a1150; }
-  .qw-strip { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px 4px; scroll-snap-type: x proximity; scroll-padding: 0 16px; -webkit-overflow-scrolling: touch; }
-  .qw-tile { flex: 0 0 188px; scroll-snap-align: start; text-align: left; color: #faf1e2; font: inherit; background: #2c1836; border: 1px solid rgba(250,241,226,0.12); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .qw-strip { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 4px; }
+  .qw-tile { width: 100%; box-sizing: border-box; min-width: 0; text-align: left; color: #faf1e2; font: inherit; background: #2c1836; border: 1px solid rgba(250,241,226,0.12); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+  .qw-tile .hd { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .qw-tile .t { font-size: 18px; font-weight: 700; }
   .qw-tile .b { font-size: 12px; font-weight: 700; color: #f9c9e6; }
   .qw-tile .pl { font-size: 12px; line-height: 16px; color: rgba(250,241,226,0.8); margin: 0; }
   .qw-tile .pl b { color: #faf1e2; }
-  .qw-tile .ln { font-size: 13px; line-height: 18px; margin: 0; overflow-wrap: anywhere; }
+  .qw-tile .ln { font-size: 13px; line-height: 18px; margin: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .qw-tile .st { font-size: 12px; font-weight: 700; color: #f29bd0; }
   .qw-none { margin: 0 16px; font-size: 14px; color: rgba(250,241,226,0.62); }
   .qw-ng { list-style: none; margin: 8px 16px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .qw-ng li { font-size: 12px; line-height: 16px; color: rgba(250,241,226,0.8); border-left: 3px solid #f29bd0; padding-left: 8px; overflow-wrap: anywhere; }
   .qw-ng li b { color: #faf1e2; }
-  #q-week details { margin: 14px 16px 0; font-size: 13px; font-weight: 700; }
-  #q-week details .qw-ng { margin: 8px 0 0; }
+  #q-week h3 { font-size: 14px; font-weight: 700; margin: 14px 16px 0; }
+  #q-week h3 small { font-weight: 400; color: rgba(250,241,226,0.62); }
   #qw-sheet { position: fixed; inset: 0; z-index: 80; background: #1f1026; }
   #qw-sheet-in { height: 100%; max-width: 520px; margin: 0 auto; overflow-y: auto; position: relative; padding: 0 16px 24px; }
   #qw-sheet .q-bar button { left: 0; }
@@ -2166,7 +2171,7 @@ async function qBadgeLoad() {
 // Hold on a queue row is the queue's own. "Stopped" is shown only when the week says the row is held; until then it says "Stopping".
 const QW_ACCT = { drliz: 'Dr Liz', rsa: 'RainbowShapeArt', 'little-luxury': 'The Little Luxury' };
 const QW_CHAN = { instagram: 'Instagram', threads: 'Threads', tiktok: 'TikTok', facebook: 'Facebook' };
-let wk = { rows: null, asOf: null, failed: false, cachedAt: '', account: '', channel: '', sheet: '', busy: false };
+let wk = { rows: null, asOf: null, failed: false, cachedAt: '', dest: '', offset: 0, sheet: '', busy: false };
 const qwUk = (iso, o) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'Europe/London' }, o)).format(new Date(iso));
 const qwHm = iso => qwUk(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const qwDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date(ms));
@@ -2218,21 +2223,26 @@ function qwEl(tag, cls, text) { const e = document.createElement(tag); if (cls) 
 function qwTile(r) {
   const b = qwEl('button', 'qw-tile'); b.type = 'button'; b.dataset.row = r.rowId; b.dataset.state = qwStatus(r) || r.state;
   const pl = qwPlacement(r);
-  b.appendChild(qwEl('span', 't', (r.atKind === 'booked' ? '' : '~') + qwHm(r.at)));
-  b.appendChild(qwEl('span', 'b', qwBadge(r)));
-  const p = qwEl('p', 'pl'); p.appendChild(qwEl('b', '', pl[0])); p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(pl[1])); b.appendChild(p);
-  b.appendChild(qwEl('p', 'ln', String(r.line || '').slice(0, 60)));
+  const hd = qwEl('div', 'hd'); hd.appendChild(qwEl('span', 't', (r.atKind === 'booked' ? '' : '~') + qwHm(r.at)));
+  hd.appendChild(qwEl('span', 'b', qwBadge(r))); b.appendChild(hd);
+  b.appendChild(qwEl('p', 'pl', pl[0]));
+  b.appendChild(qwEl('p', 'ln', String(r.line || '').slice(0, 140)));
   const st = qwStatus(r) || (r.atKind === 'booked' ? '' : 'Not booked yet'); if (st) b.appendChild(qwEl('span', 'st', st));
   b.addEventListener('click', () => qwOpen(r));
   return b;
 }
 function qwNg(r) {
-  const li = document.createElement('li');
-  li.appendChild(qwEl('b', '', qwStatus(r) || 'Not going')); li.appendChild(document.createTextNode(' · ' + qwBadge(r)));
-  if (r.line) { li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(String(r.line).slice(0, 60))); }
+  const li = document.createElement('li'); li.dataset.row = r.rowId;
+  li.appendChild(qwEl('b', '', qwBadge(r)));
+  if (r.line) { li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(String(r.line).slice(0, 140))); }
   const w = qwWhy(r); if (w) { li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(w)); }
   return li;
 }
+// why a row is not going, in three groups; no video link is in the week's data, so there is no Play button (the row carries only text and why)
+function qwGroup(r) { return r.state === 'needs-fix' ? 'Needs a fix' : /^no twin in the queue/.test(String(r.why || '')) ? 'Waiting for Muse' : 'On hold'; }
+const qwDestKey = r => r.account + '/' + r.channel;
+const qwDestLabel = r => (QW_ACCT[r.account] || 'Unknown channel') + (QW_ACCT[r.account] ? ' ' + (QW_CHAN[r.channel] || r.channel) : '');
+function qwRange(base, off) { const f = o => qwUk(base + o * 86400000, { day: 'numeric', month: 'short' }); return f(off * 7) + ' to ' + f(off * 7 + 6); }
 function qWeekRender() {
   const host = $('q-week'); host.innerHTML = '';
   if (wk.failed || !wk.rows) { host.appendChild(qwEl('div', 'qw-banner err', 'Could not load the week. Missing data, not an empty list.')); return; }
@@ -2240,28 +2250,39 @@ function qWeekRender() {
   if (!wk.asOf) host.appendChild(qwEl('div', 'qw-banner', 'No update from your Mac yet.'));
   else if (!qwFresh()) host.appendChild(qwEl('div', 'qw-banner', 'Last update from your Mac: ' + qwHm(wk.asOf)));
   { const n = wk.rows.filter(r => r.at && qwKind(r) === 'going' && Date.parse(r.at) >= Date.now() && Date.parse(r.at) < Date.now() + 7 * 86400000).length; $('q-pill').innerHTML = '<b>' + n + '</b> going out this week'; }
-  const accts = [...new Set(wk.rows.map(r => r.account))], chans = [...new Set(wk.rows.map(r => r.channel))];
-  const chips = qwEl('div', 'qw-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Filter the week');
-  const chip = (label, kind, val, on) => { const b = qwEl('button', 'qw-chip', label); b.type = 'button'; b.dataset.chip = kind + ':' + val; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', () => { if (kind === 'all') { wk.account = ''; wk.channel = ''; } else wk[kind] = wk[kind] === val ? '' : val; qWeekRender(); }); chips.appendChild(b); };
-  chip('All', 'all', '', !wk.account && !wk.channel);
-  accts.forEach(a => chip(QW_ACCT[a] || 'Unknown channel', 'account', a, wk.account === a));
-  chans.forEach(c => chip(QW_CHAN[c] || c, 'channel', c, wk.channel === c));
-  host.appendChild(chips);
-  const rows = wk.rows.filter(r => (!wk.account || r.account === wk.account) && (!wk.channel || r.channel === wk.channel));
   const today = qwDay(Date.now()); const base = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10), 12);
+  const nav = qwEl('div', 'qw-nav'); nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', 'Choose the week');
+  const nb = (txt, label, d) => { const b = qwEl('button', '', txt); b.type = 'button'; b.setAttribute('aria-label', label); b.dataset.nav = d > 0 ? 'next' : 'prev'; b.addEventListener('click', () => { wk.offset += d; qWeekRender(); }); return b; };
+  const lbl = qwEl('div', 'lbl', wk.offset === 0 ? 'This week' : wk.offset === -1 ? 'Last week' : wk.offset === 1 ? 'Next week' : qwRange(base, wk.offset)); lbl.dataset.nav = 'label';
+  if (wk.offset >= -1 && wk.offset <= 1) lbl.appendChild(qwEl('small', '', qwRange(base, wk.offset)));
+  nav.appendChild(nb('\u2039', 'Previous week', -1)); nav.appendChild(lbl); nav.appendChild(nb('\u203a', 'Next week', 1)); host.appendChild(nav);
+  // one row of single-select chips, one per real destination (account + channel) in the rows; exactly one is pressed
+  const dests = []; wk.rows.forEach(r => { if (!dests.some(d => d.key === qwDestKey(r))) dests.push({ key: qwDestKey(r), label: qwDestLabel(r) }); });
+  if (wk.dest && !dests.some(d => d.key === wk.dest)) wk.dest = '';
+  const chips = qwEl('div', 'qw-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Filter the week');
+  const chip = (label, key) => { const on = wk.dest === key; const b = qwEl('button', 'qw-chip', label); b.type = 'button'; b.dataset.chip = key; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', () => { wk.dest = key; qWeekRender(); }); chips.appendChild(b); };
+  chip('All', ''); dests.forEach(d => chip(d.label, d.key));
+  host.appendChild(chips);
+  const rows = wk.rows.filter(r => !wk.dest || qwDestKey(r) === wk.dest);
   for (let i = 0; i < 7; i++) {
-    const ms = base + i * 86400000, key = qwDay(ms);
-    const mine = rows.filter(r => r.at && qwDay(Date.parse(r.at)) === key).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-    const tiles = mine.filter(r => qwKind(r) === 'going'), off = mine.filter(r => qwKind(r) !== 'going');
-    const h = qwEl('h2', '', (i === 0 ? 'Today · ' : i === 1 ? 'Tomorrow · ' : '') + qwUk(ms, { weekday: 'short', day: 'numeric', month: 'short' })); h.appendChild(qwEl('small', '', tiles.length + ' going out'));
+    const ms = base + (wk.offset * 7 + i) * 86400000, key = qwDay(ms);
+    const tiles = rows.filter(r => r.at && qwKind(r) === 'going' && qwDay(Date.parse(r.at)) === key).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    const h = qwEl('h2', '', (wk.offset === 0 && i === 0 ? 'Today \u00b7 ' : wk.offset === 0 && i === 1 ? 'Tomorrow \u00b7 ' : '') + qwUk(ms, { weekday: 'short', day: 'numeric', month: 'short' })); h.appendChild(qwEl('small', '', tiles.length + ' going out'));
     const sec = document.createElement('section'); sec.dataset.day = key; sec.appendChild(h);
     if (tiles.length) { const strip = qwEl('div', 'qw-strip'); tiles.forEach(r => strip.appendChild(qwTile(r))); sec.appendChild(strip); }
     else sec.appendChild(qwEl('p', 'qw-none', 'Nothing going out'));
-    if (off.length) { const ul = qwEl('ul', 'qw-ng'); off.forEach(r => ul.appendChild(qwNg(r))); sec.appendChild(ul); }
     host.appendChild(sec);
   }
-  const undated = rows.filter(r => !r.at && qwKind(r) !== 'going');
-  if (undated.length) { const d = document.createElement('details'); d.appendChild(qwEl('summary', '', 'Not going, no time set (' + undated.length + ')')); const ul = qwEl('ul', 'qw-ng'); undated.forEach(r => ul.appendChild(qwNg(r))); d.appendChild(ul); host.appendChild(d); }
+  const off = rows.filter(r => qwKind(r) !== 'going');
+  if (off.length) {
+    const wrap = document.createElement('section'); wrap.id = 'qw-notgoing'; wrap.appendChild(qwEl('h2', '', 'Not going')); wrap.lastChild.appendChild(qwEl('small', '', off.length + ' posts'));
+    ['On hold', 'Needs a fix', 'Waiting for Muse'].forEach(g => {
+      const mine = off.filter(r => qwGroup(r) === g); if (!mine.length) return;
+      const h3 = qwEl('h3', '', g + ' '); h3.appendChild(qwEl('small', '', '(' + mine.length + ')')); h3.dataset.group = g; wrap.appendChild(h3);
+      const ul = qwEl('ul', 'qw-ng'); mine.forEach(r => ul.appendChild(qwNg(r))); wrap.appendChild(ul);
+    });
+    host.appendChild(wrap);
+  }
 }
 async function qwOpen(r) {
   if (r.stop === 'orb-hold' && r.queueId) return qwOpenCard(r); // a queue row: the existing card, with its own Hold

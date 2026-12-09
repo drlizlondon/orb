@@ -20,6 +20,13 @@ const MUT = [
   ['projected times lose their ~', rep("(r.atKind === 'booked' ? '' : '~') + qwHm(r.at)));", "qwHm(r.at)));")],
   ['the hold is sent as the coordinator', rep("{ by: 'lizzie', why: 'Held from Orb' }", "{ by: 'coordinator', why: 'Held from Orb' }")],
   ['the #queue-week address is ignored', rep("if (location.hash === '#queue-week') { applyConnection(); openQueue('week'); }", "")],
+  ['two chips can be pressed at once (a chip toggles instead of selecting)', rep("b.addEventListener('click', () => { wk.dest = key; qWeekRender(); });", "b.addEventListener('click', () => { wk.dest = key; qWeekRender(); b.setAttribute('aria-pressed', 'true'); });")],
+  ['the destination filter ignores the account (RSA chip shows Dr Liz rows)', rep("!wk.dest || qwDestKey(r) === wk.dest", "!wk.dest || r.channel === wk.dest.split('/')[1]")],
+  ['next week does not move the days', rep("const ms = base + (wk.offset * 7 + i) * 86400000", "const ms = base + i * 86400000")],
+  ['the Next button goes back a week', rep("nb('\\u203a', 'Next week', 1)", "nb('\\u203a', 'Next week', -1)")],
+  ['days go back to a sideways scroller', rep("  .qw-strip { display: flex; flex-direction: column;", "  .qw-strip { display: flex; overflow-x: auto; width: 900px;")],
+  ['the Not going section drops the why', rep("const w = qwWhy(r); if (w) { li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(w)); }\n  return li;", "return li;")],
+  ['a needs-fix row is grouped as On hold', rep("r.state === 'needs-fix' ? 'Needs a fix' : /^no twin", "false ? 'Needs a fix' : /^no twin")],
   ['a queue row opens the sheet instead of the card', rep("if (r.stop === 'orb-hold' && r.queueId) return qwOpenCard(r);", "")]
 ];
 let bad = 0;
