@@ -265,6 +265,7 @@
   .qw-ng { list-style: none; margin: 8px 16px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .qw-ng li { font-size: 12px; line-height: 16px; color: rgba(250,241,226,0.8); border-left: 3px solid #f29bd0; padding-left: 8px; overflow-wrap: anywhere; }
   .qw-ng li b { color: #faf1e2; }
+  .qw-ng .qw-ng-open { display: block; width: 100%; min-height: 44px; margin: 0; padding: 0; text-align: left; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; overflow-wrap: anywhere; }
   #q-week h3 { font-size: 14px; font-weight: 700; margin: 14px 16px 0; }
   #q-week h3 small { font-weight: 400; color: rgba(250,241,226,0.62); }
   #qw-sheet { position: fixed; inset: 0; z-index: 80; background: #1f1026; }
@@ -2088,7 +2089,7 @@ function qRender(keepIdx) {
     b.addEventListener('click', () => { q.filter = f; q.kind = ''; lsSet('orb.queueFilter', f); qMenu(false); qLoad(); });
     chips.appendChild(b);
   });
-  $('q-filter-label').textContent = (Q_FILTERS.find(f => f[0] === q.filter) || ['', ''])[1];
+  $('q-filter-label').textContent = (Q_FILTERS.find(f => f[0] === q.filter) || ['', q.filter === 'all' ? 'All' : ''])[1];
   const kinds = $('q-kinds'); kinds.innerHTML = '';
   const present = ['carousel', 'image', 'reel'].filter(k => q.items.some(i => i.kind === k));
   kinds.hidden = !(q.filter === 'feed' && present.length > 1);
@@ -2233,12 +2234,15 @@ function qwTile(r) {
 }
 function qwNg(r) {
   const li = document.createElement('li'); li.dataset.row = r.rowId;
-  li.appendChild(qwEl('b', '', qwBadge(r)));
-  if (r.line) { li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(String(r.line).slice(0, 140))); }
-  const w = qwWhy(r); if (w) { li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(w)); }
+  // SOC-110c: a blocked reel with a queue id opens the existing queue card, where it plays; a row without one stays text
+  const box = r.queueId ? qwEl('button', 'qw-ng-open', '') : li;
+  if (r.queueId) { box.type = 'button'; box.addEventListener('click', () => qwOpenCard(r)); li.appendChild(box); }
+  box.appendChild(qwEl('b', '', qwBadge(r)));
+  if (r.line) { box.appendChild(document.createElement('br')); box.appendChild(document.createTextNode(String(r.line).slice(0, 140))); }
+  const w = qwWhy(r); if (w) { box.appendChild(document.createElement('br')); box.appendChild(document.createTextNode(w)); }
   return li;
 }
-// why a row is not going, in three groups; no video link is in the week's data, so there is no Play button (the row carries only text and why)
+// why a row is not going, in three groups; a row with a queueId is a button that opens the queue card (SOC-110c), one without stays text
 function qwGroup(r) { return r.state === 'needs-fix' ? 'Needs a fix' : /^no twin in the queue/.test(String(r.why || '')) ? 'Waiting for Muse' : 'On hold'; }
 const qwDestKey = r => r.account + '/' + r.channel;
 const qwDestLabel = r => (QW_ACCT[r.account] || 'Unknown channel') + (QW_ACCT[r.account] ? ' ' + (QW_CHAN[r.channel] || r.channel) : '');
@@ -2316,7 +2320,7 @@ async function qwHold() {
 }
 async function qwOpenCard(r) { // find the queue item behind a queue row and show its card, in the filter that holds it
   const first = r.kind === 'trial-reel' ? 'trial' : 'feed';
-  for (const f of [first, 'to_decide', 'needs_you', first === 'trial' ? 'feed' : 'trial']) {
+  for (const f of [first, 'to_decide', 'needs_you', first === 'trial' ? 'feed' : 'trial', 'all']) { // 'all' last: a held reel sits in no other list
     q.filter = f; q.kind = ''; await qLoad();
     const i = q.items.findIndex(x => x.id === r.queueId);
     if (i >= 0) { q.idx = i; $('q-cards').scrollTop = i * qCardH(); qSync(); return; }

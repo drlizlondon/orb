@@ -27,6 +27,8 @@ const MUT = [
   ['days go back to a sideways scroller', rep("  .qw-strip { display: flex; flex-direction: column;", "  .qw-strip { display: flex; overflow-x: auto; width: 900px;")],
   ['the Not going section drops the why', rep("const w = qwWhy(r); if (w) { li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(w)); }\n  return li;", "return li;")],
   ['a needs-fix row is grouped as On hold', rep("r.state === 'needs-fix' ? 'Needs a fix' : /^no twin", "false ? 'Needs a fix' : /^no twin")],
+  ['not-going rows are not tappable', rep("const box = r.queueId ? qwEl('button', 'qw-ng-open', '') : li;\n  if (r.queueId) {", "const box = li;\n  if (false) {")],
+  ['a held reel that only the All list holds is never found', rep(", 'all']) { // 'all' last", "]) { // 'all' last")],
   ['a queue row opens the sheet instead of the card', rep("if (r.stop === 'orb-hold' && r.queueId) return qwOpenCard(r);", "")]
 ];
 let bad = 0;

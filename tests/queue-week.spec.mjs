@@ -26,7 +26,7 @@ function rebase() {
   const shift = Math.round((t - f) / DAY) * DAY;
   return FIXTURE.rows.map(r => ({ ...JSON.parse(JSON.stringify(r)), at: r.at ? new Date(Date.parse(r.at) + shift).toISOString() : null }));
 }
-let rows = [], asOfAgo = 2 * MIN, weekStatus = 200, weekDelay = 0; let calls = []; let queueItems = [];
+let rows = [], asOfAgo = 2 * MIN, weekStatus = 200, weekDelay = 0; let calls = []; let queueItems = [], allItems = [];
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS' };
 const worker = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -57,7 +57,7 @@ const worker = http.createServer((req, res) => {
     }
     if (u.pathname === '/api/queue') {
       const f = u.searchParams.get('filter') || 'needs_you';
-      const list = f === 'trial' ? queueItems : [];
+      const list = f === 'trial' ? queueItems : f === 'all' ? allItems : [];
       return j(200, { ok: true, items: list, counts: { trial: list.length, needs_you: 0 } });
     }
     j(404, { ok: false });
@@ -76,7 +76,7 @@ await new Promise(r => site.listen(0, '127.0.0.1', r));
 const W = `http://127.0.0.1:${worker.address().port}`, S = `http://127.0.0.1:${site.address().port}/`;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const results = [];
-const check = async (name, fn) => { rows = rebase(); asOfAgo = 2 * MIN; weekStatus = 200; weekDelay = 0; calls = []; queueItems = []; if (process.env.VERBOSE) console.log('...', name.slice(0, 60)); try { await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 25s')), 25000))]); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ' :: ' + e.message.split('\n').slice(0, 6).join(' | ')]); } };
+const check = async (name, fn) => { rows = rebase(); asOfAgo = 2 * MIN; weekStatus = 200; weekDelay = 0; calls = []; queueItems = []; allItems = []; if (process.env.VERBOSE) console.log('...', name.slice(0, 60)); try { await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 25s')), 25000))]); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ' :: ' + e.message.split('\n').slice(0, 6).join(' | ')]); } };
 async function open(hash = '#queue-week') {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.route(u => !/^http:\/\/127\.0\.0\.1/.test(u.href), r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
@@ -252,6 +252,26 @@ await check('a queue row (stop orb-hold) opens the existing queue card, not the 
   assert.equal(await page.locator('#q-filter-label').textContent(), 'Trial');
   assert.ok(await page.locator('.q-card[data-id="r-a"]').count());
   await ctx.close();
+});
+await check('SOC-110c: a blocked reel with a queueId is a 44px button that opens its queue card; a row without one is text, not a button', async () => {
+  const mk = (id, state, why, queueId) => ({ id, rowId: 'drliz.instagram.' + id, account: 'drliz', channel: 'instagram', kind: 'trial-reel', at: null, atKind: 'projected', route: 'ig-api', state, why, line: 'Words of ' + id, stop: 'none', queueId, thumb: null });
+  rows.push(mk('nf-a', 'needs-fix', 'needs-fix since 2026-12-01 (safe zones): text too low', 'nf-a-twin'), mk('nf-none', 'needs-fix', 'needs-fix since 2026-12-01 (safe zones): text too low', null), mk('hd-a', 'held', 'on hold (lizzie)', 'hd-a-twin'));
+  const card = (id, caption) => ({ id, kind: 'reel', account: 'drliz', dest: ['ig-trial'], title: id, caption, media: { video: '/api/reels/' + id + '/video' }, qstate: 'held', trialRank: 1, trialSlot: null });
+  queueItems = [card('nf-a-twin', 'needs fix caption')];
+  allItems = [card('hd-a-twin', 'held caption')]; // a held reel sits in no list the card tries first: only 'all' has it
+  const { page, ctx } = await open();
+  assert.equal(await page.locator('#qw-notgoing li[data-row="drliz.instagram.nf-none"] button').count(), 0, 'no queueId: not a button');
+  const btn = page.locator('#qw-notgoing li[data-row="drliz.instagram.nf-a"] button');
+  assert.equal(await btn.count(), 1);
+  assert.ok((await btn.boundingBox()).height >= 44, 'tap target is at least 44px');
+  assert.ok((await btn.innerText()).includes('Words of nf-a'), 'the row keeps its words and reason');
+  await btn.click(); await page.waitForSelector('.q-card[data-id="nf-a-twin"]');
+  assert.equal(await page.locator('#q-week').isVisible(), false);
+  await ctx.close();
+  const o = await open();
+  await o.page.locator('#qw-notgoing li[data-row="drliz.instagram.hd-a"] button').click(); await o.page.waitForSelector('.q-card[data-id="hd-a-twin"]');
+  assert.equal(await o.page.locator('#q-filter-label').textContent(), 'All');
+  await o.ctx.close();
 });
 await check('asOf older than 20 minutes shows "Last update from your Mac: HH:MM"; a fresh week shows no banner', async () => {
   let o = await open(); assert.equal(await o.page.locator('.qw-banner').count(), 0); await o.ctx.close();
