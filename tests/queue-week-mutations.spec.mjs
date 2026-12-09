@@ -25,7 +25,7 @@ const MUT = [
   ['next week does not move the days', rep("const ms = base + (wk.offset * 7 + i) * 86400000", "const ms = base + i * 86400000")],
   ['the Next button goes back a week', rep("nb('\\u203a', 'Next week', 1)", "nb('\\u203a', 'Next week', -1)")],
   ['days go back to a sideways scroller', rep("  .qw-strip { display: flex; flex-direction: column;", "  .qw-strip { display: flex; overflow-x: auto; width: 900px;")],
-  ['the Not going section drops the why', rep("const w = qwWhy(r); if (w) { li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(w)); }\n  return li;", "return li;")],
+  ['the Not going section drops the why', rep("const w = qwWhy(r); if (w) { box.appendChild(document.createElement('br')); box.appendChild(document.createTextNode(w)); }\n  return li;", "return li;")],
   ['a needs-fix row is grouped as On hold', rep("r.state === 'needs-fix' ? 'Needs a fix' : /^no twin", "false ? 'Needs a fix' : /^no twin")],
   ['not-going rows are not tappable', rep("const box = r.queueId ? qwEl('button', 'qw-ng-open', '') : li;\n  if (r.queueId) {", "const box = li;\n  if (false) {")],
   ['a held reel that only the All list holds is never found', rep(", 'all']) { // 'all' last", "]) { // 'all' last")],
