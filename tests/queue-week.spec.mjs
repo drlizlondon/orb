@@ -214,7 +214,7 @@ await check('a Buffer row opens a sheet (caption line, time, "Buffer posts this"
   const row = rows.find(r => r.stop === 'buffer-delete' && r.state === 'going' && r.account === 'rsa');
   await page.locator(`.qw-tile[data-row="${row.rowId}"]`).click();
   assert.equal(await page.locator('#qw-sheet').isVisible(), true);
-  assert.equal(await page.locator('#qw-line').textContent(), row.line.slice(0, 60));
+  assert.equal(await page.locator('#qw-line').textContent(), row.text || row.line, 'the sheet shows the whole post, not the 60-character tile line'); // 10 Dec: "Not the full quote"
   assert.ok((await page.locator('#qw-time').textContent()).endsWith(hm(Date.parse(row.at))));
   assert.ok((await page.locator('#qw-how').textContent()).includes('Buffer posts this.'));
   assert.equal(await page.locator('#qw-hold').textContent(), 'Hold');
@@ -226,6 +226,20 @@ await check('a Buffer row opens a sheet (caption line, time, "Buffer posts this"
   assert.ok((await page.locator('#qw-how').textContent()).includes('Stopping waits for the Buffer stop step.'));
   await page.locator('#qw-close').click();
   const t = await tileText(page, row.rowId); assert.ok(t.includes('Stopping') && !t.includes('Stopped'), t);
+  await ctx.close();
+});
+await check('G6: a row with text over 60 characters shows the whole text in the sheet; a row without text shows its line', async () => {
+  const long = 'Rest should never be the reward at the end. Time to rest has to be part of my journey'; // fixture sentence, over 60 chars
+  assert.ok(long.length > 60);
+  const bufs = rows.filter(r => r.stop === 'buffer-delete' && r.state === 'going' && r.at);
+  assert.ok(bufs.length >= 2, 'fixture has two going Buffer rows');
+  const [withText, withoutText] = bufs; withText.text = long; delete withoutText.text;
+  const { page, ctx } = await open();
+  await page.locator(`.qw-tile[data-row="${withText.rowId}"]`).click();
+  assert.equal(await page.locator('#qw-line').textContent(), long);
+  await page.locator('#qw-close').click();
+  await page.locator(`.qw-tile[data-row="${withoutText.rowId}"]`).click();
+  assert.equal(await page.locator('#qw-line').textContent(), withoutText.line);
   await ctx.close();
 });
 await check('Stopping stays until the week says held; then the row says Stopped and has no posting time', async () => {

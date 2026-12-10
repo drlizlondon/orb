@@ -2299,7 +2299,7 @@ function qwSheet() {
   const pl = qwPlacement(r);
   $('qw-time').textContent = (r.atKind === 'booked' ? '' : '~') + (r.at ? qwUk(r.at, { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + qwHm(r.at) : 'No time set');
   $('qw-badge').textContent = qwBadge(r); $('qw-place').textContent = pl[0] + ' · ' + pl[1];
-  $('qw-line').textContent = String(r.line || '').slice(0, 60);
+  $('qw-line').textContent = String(r.text || r.line || ''); // whole post (10 Dec: "Not the full quote"); tiles keep the short line
   const st = qwStatus(r);
   const buffer = r.stop === 'buffer-delete';
   $('qw-how').textContent = (buffer ? 'Buffer posts this.' : (qwWhy(r) || '')) + (st === 'Stopping' ? ' Stopping waits for the Buffer stop step.' : st === 'Stopped' ? ' Stopped.' : '');

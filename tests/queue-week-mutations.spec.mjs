@@ -29,6 +29,7 @@ const MUT = [
   ['a needs-fix row is grouped as On hold', rep("r.state === 'needs-fix' ? 'Needs a fix' : /^no twin", "false ? 'Needs a fix' : /^no twin")],
   ['not-going rows are not tappable', rep("const box = r.queueId ? qwEl('button', 'qw-ng-open', '') : li;\n  if (r.queueId) {", "const box = li;\n  if (false) {")],
   ['a held reel that only the All list holds is never found', rep(", 'all']) { // 'all' last", "]) { // 'all' last")],
+  ['the sheet cuts the post to the 60-character tile line', rep("String(r.text || r.line || '')", "String(r.line || '').slice(0, 60)")],
   ['a queue row opens the sheet instead of the card', rep("if (r.stop === 'orb-hold' && r.queueId) return qwOpenCard(r);", "")]
 ];
 let bad = 0;
