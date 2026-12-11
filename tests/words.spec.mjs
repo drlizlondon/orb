@@ -153,55 +153,98 @@ await t('7 lines or none: refused on the phone, nothing is sent', async (page) =
   assert.deepEqual(ops, []);
 }, { data: TWO });
 
-await t('SOC-94: one tick box per row and no Select all / Delete bar; the tick is the only way to approve (no Approve or Make video button)', async (page) => {
-  assert.equal((await page.$$('#list .row input[type=checkbox]')).length, 68);
-  assert.equal((await page.$$('#list .row')).length, 68);
-  assert.equal((await page.$$('#select-all, #delete')).length, 0);
+const SEND = (b, k) => row(b, k) + ' button.send';
+const HASH = (lines, caption) => crypto.createHash('sha256').update(JSON.stringify({ lines, caption })).digest('hex').slice(0, 16);
+
+await t('Send: one Send button per row (no tick boxes, no Approve/Make button), 44 px tall, labelled with the row id; no Used section while nothing is sent', async (page) => {
+  assert.equal((await page.$$('#list .row button.send')).length, 68);
+  assert.equal((await page.$$('#list .row input[type=checkbox]')).length, 0);
   assert.equal((await page.$$('button:has-text("Approve"), button:has-text("Make")')).length, 0);
+  assert.equal(await page.getAttribute(SEND(HB, 'h01'), 'aria-label'), `Send ${HB}|h01`);
+  assert.equal(await page.textContent(SEND(HB, 'h01')), 'Send →');
+  assert.ok((await (await page.$(SEND(HB, 'h01'))).boundingBox()).height >= 44);
+  assert.equal(await page.$eval('#used', (e) => e.hidden), true);
 });
 
-await t('SOC-94: ticking a row sends exactly one approve op with the hash of the words shown, keeps the tick on, and says Saved, waiting for the Mac', async (page) => {
-  await page.check(row('hooks-test', 'h01') + ' input[type=checkbox]');
+await t('Send (a) + G6: pressing Send posts exactly one approve op (the same body the tick sent), and the row moves to a collapsed Used (1) section saying Saved, waiting for the Mac', async (page) => {
+  await page.click(SEND('hooks-test', 'h01'));
   await page.waitForTimeout(300);
   assert.deepEqual(ops, [{ batch: 'hooks-test', key: 'h01', action: 'approve', hash: 'a1b2c3d4e5f60718' }]);
-  assert.equal(await page.isChecked(row('hooks-test', 'h01') + ' input[type=checkbox]'), true);
-  assert.equal(await page.$eval(row('hooks-test', 'h01') + ' .state', (e) => e.textContent), 'Saved, waiting for the Mac');
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // a refresh keeps the tick (the Worker now holds the pending approve)
-  assert.equal(await page.isChecked(row('hooks-test', 'h01') + ' input[type=checkbox]'), true);
-  assert.equal(ops.length, 1);
-}, { data: () => [{ batch: 'hooks-test', items: [mk({ key: 'h01', onVideo: ['test hook line'], caption: 'test caption' })] }] });
-
-await t('SOC-94: ticking a row with an empty caption sends nothing, un-ticks, opens the caption box and says to add one', async (page) => {
-  await page.click(row('test-two', 'b') + ' input[type=checkbox]');
+  assert.deepEqual(await ids(page), ['hooks-test|h02'], 'off the main list');
+  assert.equal(await page.textContent('#count'), '1 reel');
+  assert.equal(await page.textContent('#used-sum'), 'Used (1)');
+  assert.equal(await page.$eval('#used', (e) => e.open), false, 'collapsed by default');
+  await page.click('#used-sum');
+  const u = '#used-list .row[data-id="hooks-test|h01"]';
+  assert.equal(await page.$eval(u + ' .state', (e) => e.textContent), 'Saved, waiting for the Mac');
+  assert.equal(await page.$eval(u + ' textarea[aria-label="Caption"]', (e) => e.readOnly), true);
+  assert.equal(await page.isVisible(u + ' button.send'), false);
+  assert.equal(await page.isVisible(u + ' button.undo'), true);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // a refresh keeps it in Used
   await page.waitForTimeout(200);
-  assert.deepEqual(ops, []);
-  assert.equal(await page.isChecked(row('test-two', 'b') + ' input[type=checkbox]'), false);
-  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Caption');
-  assert.equal(await page.$eval(row('test-two', 'b') + ' .state', (e) => e.textContent), 'Add a caption, then tick again.');
-  await page.fill(row('test-two', 'b') + ' textarea[aria-label="Caption"]', 'test caption for b');
-  await page.click('h1'); await page.waitForTimeout(300); // the caption saves as an edit; a tick before the Mac has it is held back
+  assert.equal(await page.textContent('#used-sum'), 'Used (1)');
+  assert.equal(ops.length, 1);
+  await page.click('#copy-all');
+  assert.equal(await clip(page), 'On the video:\ntest hook line 2\n\nCaption:\ntest caption 2', 'Copy all leaves Used rows out');
+}, { data: () => [{ batch: 'hooks-test', items: [mk({ key: 'h01', onVideo: ['test hook line'], caption: 'test caption' }), mk({ key: 'h02', onVideo: ['test hook line 2'], caption: 'test caption 2' })] }] });
+
+await t('Send (b) must stay silent: editing a row without pressing Send keeps it in the main list, shows no Used section and sends no approve', async (page) => {
+  await page.fill(row('test-two', 'a') + ' textarea[aria-label="On the video"]', 'test edited\ntest line 2');
+  await page.click('h1'); await page.waitForTimeout(400);
   assert.deepEqual(ops.map((o) => o.action), ['edit']);
-  await page.click(row('test-two', 'b') + ' input[type=checkbox]'); await page.waitForTimeout(200);
-  assert.deepEqual(ops.map((o) => o.action), ['edit'], 'no approve while the edit waits for the Mac');
-  assert.equal(await page.isChecked(row('test-two', 'b') + ' input[type=checkbox]'), false);
+  assert.deepEqual(await ids(page), ['test-two|a', 'test-two|b']);
+  assert.equal(await page.$eval('#used', (e) => e.hidden), true);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(200);
+  assert.deepEqual(ops.map((o) => o.action), ['edit']);
+  assert.deepEqual(await ids(page), ['test-two|a', 'test-two|b']);
 }, { data: TWO });
 
-await t('SOC-94: un-ticking sends the existing edit op with the words as the Mac holds them and the note "untick"', async (page) => {
-  assert.equal(await page.isChecked(row('test-two', 'a') + ' input[type=checkbox]'), true, 'an approved row loads ticked');
-  await page.uncheck(row('test-two', 'a') + ' input[type=checkbox]');
+await t('Send (c): unsaved edits are saved first (one edit op with the words in the boxes), then the approve carries the hash of those words once the Mac has them; the order is edit, approve', async (page) => {
+  await page.fill(row('test-two', 'a') + ' textarea[aria-label="On the video"]', 'test edited\ntest line 2');
+  await page.click(SEND('test-two', 'a')); // no blur, no wait: Send itself saves the edit
   await page.waitForTimeout(300);
-  assert.deepEqual(ops, [{ batch: 'test-two', key: 'a', action: 'edit', onVideo: ['test line 1', 'test line 2'], caption: 'test caption\n\nsecond paragraph', note: 'untick' }]);
-  assert.equal(await page.isChecked(row('test-two', 'a') + ' input[type=checkbox]'), false);
-}, { data: () => [{ batch: 'test-two', items: [mk({ key: 'a', onVideo: ['test line 1', 'test line 2'], caption: 'test caption\n\nsecond paragraph', status: 'approved' })] }] });
+  assert.deepEqual(ops, [{ batch: 'test-two', key: 'a', action: 'edit', onVideo: ['test edited', 'test line 2'], caption: 'test caption\n\nsecond paragraph' }]);
+  assert.deepEqual(await ids(page), ['test-two|a', 'test-two|b'], 'still in the list until the Mac has the edit');
+  assert.ok((await page.$eval(row('test-two', 'a') + ' .state', (e) => e.textContent)).includes('Will send'));
+  // the Mac applies the edit: the next refresh carries the new words and hash
+  const it = batches[0].items[0]; it.onVideo = ['test edited', 'test line 2']; it.wordsHash = HASH(it.onVideo, it.caption); it.pending = undefined;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(400);
+  assert.deepEqual(ops.map((o) => o.action), ['edit', 'approve']);
+  assert.deepEqual(ops[1], { batch: 'test-two', key: 'a', action: 'approve', hash: HASH(['test edited', 'test line 2'], 'test caption\n\nsecond paragraph') });
+  assert.deepEqual(await ids(page), ['test-two|b']);
+  assert.equal(await page.textContent('#used-sum'), 'Used (1)');
+}, { data: TWO });
 
-await t('SOC-94: an approved row says Making your reel, then In Orb queue, or why it could not be made; a draft row says nothing', async (page) => {
-  const st = (k) => page.$eval(row('test-st', k) + ' .state', (e) => e.textContent);
+await t('Send: a row with an empty caption sends nothing, opens the caption box and says to add one', async (page) => {
+  await page.click(SEND('test-two', 'b'));
+  await page.waitForTimeout(200);
+  assert.deepEqual(ops, []);
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Caption');
+  assert.equal(await page.$eval(row('test-two', 'b') + ' .state', (e) => e.textContent), 'Add a caption, then press Send.');
+  assert.deepEqual(await ids(page), ['test-two|a', 'test-two|b']);
+}, { data: TWO });
+
+await t('Undo: while the send is only waiting for the Mac, Undo sends the existing edit op (same words, note "untick") and the row comes back to the list', async (page) => {
+  await page.click(SEND('test-two', 'a')); await page.waitForTimeout(300);
+  assert.deepEqual(await ids(page), ['test-two|b']);
+  await page.click('#used-sum');
+  await page.click('#used-list button.undo'); await page.waitForTimeout(300);
+  assert.deepEqual(ops.map((o) => o.action), ['approve', 'edit']);
+  assert.deepEqual(ops[1], { batch: 'test-two', key: 'a', action: 'edit', onVideo: ['test line 1', 'test line 2'], caption: 'test caption\n\nsecond paragraph', note: 'untick' });
+  assert.deepEqual(await ids(page), ['test-two|a', 'test-two|b']);
+  assert.equal(await page.$eval('#used', (e) => e.hidden), true);
+}, { data: TWO });
+
+await t('Used: an approved row loads straight into Used (no Send, read-only, no Undo once applied) with the reel states; a draft stays in the list', async (page) => {
+  assert.deepEqual(await ids(page), ['test-st|d']);
+  assert.equal(await page.textContent('#used-sum'), 'Used (3)');
+  await page.click('#used-sum');
+  const st = (k) => page.$eval('#used-list .row[data-id="test-st|' + k + '"] .state', (e) => e.textContent);
   assert.equal(await st('a'), 'Making your reel');
   assert.equal(await st('b'), 'In Orb queue');
   assert.equal(await st('c'), 'Could not make the reel: posting check failed.');
-  assert.equal(await st('d'), '');
-  for (const k of ['a', 'b', 'c']) assert.equal(await page.isChecked(row('test-st', k) + ' input[type=checkbox]'), true);
-  assert.equal(await page.isChecked(row('test-st', 'd') + ' input[type=checkbox]'), false);
+  assert.equal((await page.$$('#used-list button.undo:not([hidden])')).length, 0);
+  assert.equal(await page.$eval(row('test-st', 'd') + ' .state', (e) => e.textContent), '');
   assert.deepEqual(ops, []);
 }, { data: () => [{ batch: 'test-st', items: [
   mk({ key: 'a', onVideo: ['l'], caption: 'c', status: 'approved' }),
@@ -209,12 +252,12 @@ await t('SOC-94: an approved row says Making your reel, then In Orb queue, or wh
   mk({ key: 'c', onVideo: ['l'], caption: 'c', status: 'approved' }, { reel: 'parked', reelNote: 'posting check failed' }),
   mk({ key: 'd', onVideo: ['l'], caption: 'c' })] }] });
 
-await t('SOC-94: changing the words of a ticked row takes the tick off (the Mac puts it back to draft); the edit is the only op sent', async (page) => {
-  await page.fill(row('test-two', 'a') + ' textarea[aria-label="On the video"]', 'test new words');
-  await page.click('h1'); await page.waitForTimeout(300);
-  assert.deepEqual(ops.map((o) => o.action), ['edit']);
-  assert.equal(await page.isChecked(row('test-two', 'a') + ' input[type=checkbox]'), false);
-}, { data: () => [{ batch: 'test-two', items: [mk({ key: 'a', onVideo: ['test line 1'], caption: 'cap', status: 'approved' })] }] });
+await t('Send G1: a blank on-video box sends nothing (no approve) and says the video needs a line', async (page) => {
+  await page.fill(row('test-two', 'a') + ' textarea[aria-label="On the video"]', '');
+  await page.click(SEND('test-two', 'a')); await page.waitForTimeout(300);
+  assert.deepEqual(ops, []);
+  assert.equal(await page.$eval(row('test-two', 'a') + ' .state', (e) => e.textContent), 'The video needs at least one line.');
+}, { data: TWO });
 
 await t('SOC-94: Delete on a row asks first; saying no sends nothing; saying yes sends one drop op, hides it at once and a refresh does not bring it back; Copy all leaves it out', async (page) => {
   let asked = '';
@@ -290,7 +333,7 @@ await t('the sheet does not scroll sideways at 390 px; plain look (off-white pag
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 253, 248)');
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).fontSize), '17px');
   if (process.env.WORDS_SHOT) {
-    await page.check(row(TB, 'C') + ' input[type=checkbox]'); // one row ticked (the stub holds the approve), so its state line shows
+    await page.click(SEND(TB, 'C')); await page.waitForTimeout(300); // one row sent (the stub holds the approve), so Used shows
     await page.setViewportSize({ width: 390, height: 1500 }); // a tall phone-width window, so the sticky bar sits at the top as it does when scrolled
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: process.env.WORDS_SHOT });
