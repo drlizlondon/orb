@@ -27,10 +27,15 @@ function rebase() {
   return FIXTURE.rows.map(r => ({ ...JSON.parse(JSON.stringify(r)), at: r.at ? new Date(Date.parse(r.at) + shift).toISOString() : null }));
 }
 let rows = [], asOfAgo = 2 * MIN, weekStatus = 200, weekDelay = 0; let calls = []; let queueItems = [], allItems = [];
+const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAkAAAAQCAIAAABLKsIUAAAAE0lEQVR4nGOI8i7GhRhG5Qa9HADLt52B8Eh7owAAAABJRU5ErkJggg==', 'base64'); // 9x16 portrait PNG (76 bytes)
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS' };
 const worker = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
+  if (req.method === 'GET' && (/^\/img\/[\w.-]+\/1\.png$/.test(u.pathname) || u.pathname === '/thumb/reel.png')) {
+    res.writeHead(200, { ...cors, 'content-type': 'image/png', 'content-length': String(TINY_PNG.length) });
+    return res.end(TINY_PNG);
+  }
   const j = (s, o) => { res.writeHead(s, { ...cors, 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
   let raw = ''; req.on('data', c => { raw += c; });
   req.on('end', async () => {
@@ -77,8 +82,8 @@ const W = `http://127.0.0.1:${worker.address().port}`, S = `http://127.0.0.1:${s
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const results = [];
 const check = async (name, fn) => { rows = rebase(); asOfAgo = 2 * MIN; weekStatus = 200; weekDelay = 0; calls = []; queueItems = []; allItems = []; if (process.env.VERBOSE) console.log('...', name.slice(0, 60)); try { await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 25s')), 25000))]); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ' :: ' + e.message.split('\n').slice(0, 6).join(' | ')]); } };
-async function open(hash = '#queue-week') {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+async function open(hash = '#queue-week', viewport = { width: 390, height: 844 }) {
+  const ctx = await browser.newContext({ viewport });
   await ctx.route(u => !/^http:\/\/127\.0\.0\.1/.test(u.href), r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   const page = await ctx.newPage();
   await page.addInitScript(([b, t]) => { localStorage.setItem('orb_worker_base', b); localStorage.setItem('orb_approve_token', t); }, [W, TOKEN]);
@@ -336,6 +341,129 @@ await check('other queue tabs still open: Trial tab is reachable from the Week m
   const { page, ctx } = await open();
   await page.locator('#q-filter-btn').click(); await page.locator('.q-chip[data-filter="trial"]').click(); await page.waitForTimeout(300);
   assert.equal(await page.locator('#q-week').isVisible(), false);
+  await ctx.close();
+});
+await check('SOC-110d A4 & G6: desktop 1440px renders 7 day columns side by side with zero sideways scroll, including an empty week', async () => {
+  const { page, ctx } = await open('#queue-week', { width: 1440, height: 900 });
+  const boxes = await page.locator('#q-week section[data-day]').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { top: r.top, left: r.left, right: r.right, width: r.width }; }));
+  assert.equal(boxes.length, 7);
+  for (let i = 1; i < boxes.length; i++) {
+    assert.ok(Math.abs(boxes[i].top - boxes[0].top) <= 2, 'day columns aligned on one row: ' + JSON.stringify(boxes));
+    assert.ok(boxes[i].left > boxes[i - 1].right - 1, 'day columns sit side by side');
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.getElementById('q-week').scrollWidth <= document.getElementById('q-week').clientWidth), true, 'no horizontal scroll at 1440px');
+  await ctx.close();
+  rows = [];
+  const o = await open('#queue-week', { width: 1440, height: 900 });
+  assert.equal(await o.page.locator('#q-week section[data-day]').count(), 7);
+  assert.equal(await o.page.locator('#q-week .qw-none').count(), 7);
+  const emptyBoxes = await o.page.locator('#q-week section[data-day]').evaluateAll(els => els.map(e => e.getBoundingClientRect().top));
+  assert.ok(emptyBoxes.every(t => Math.abs(t - emptyBoxes[0]) <= 2), 'empty week keeps 7 side-by-side columns');
+  await o.ctx.close();
+});
+await check('SOC-110d A3: top bar never overlaps Week view content while scrolling on mobile or desktop', async () => {
+  for (const vp of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const { page, ctx } = await open('#queue-week', vp);
+    for (const y of [0, 180, 500]) {
+      const ok = await page.evaluate((scrollY) => {
+        const week = document.getElementById('q-week');
+        const top = document.getElementById('q-top');
+        week.scrollTop = scrollY;
+        const wr = week.getBoundingClientRect(), tr = top.getBoundingClientRect();
+        return wr.top >= tr.bottom - 1 && getComputedStyle(week).overflowY === 'auto';
+      }, y);
+      assert.equal(ok, true, `header must sit above #q-week scroll container at ${vp.width}px scroll ${y}`);
+    }
+    await ctx.close();
+  }
+});
+await check('SOC-110d A2: Week view uses neutral dark surface and WCAG AA >= 4.5:1 text contrast', async () => {
+  const { page, ctx } = await open('#queue-week', { width: 1440, height: 900 });
+  const report = await page.evaluate(() => {
+    const parse = (c) => {
+      const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c || '');
+      return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null;
+    };
+    const lum = ([r, g, b]) => {
+      const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
+    const bgOf = (el) => {
+      for (let n = el; n; n = n.parentElement) {
+        const p = parse(getComputedStyle(n).backgroundColor);
+        if (p && p[3] >= 0.95) return p;
+      }
+      return [18, 19, 24, 1];
+    };
+    const sels = ['#q-week section h2', '#q-week section h2 small', '.qw-tile .t', '.qw-tile .b', '.qw-tile .pl', '.qw-tile .ln', '.qw-chip[aria-pressed="true"]', '.qw-chip[aria-pressed="false"]', '.qw-noprev', '.qw-none'];
+    const pairs = sels.map(sel => {
+      const el = document.querySelector(sel); if (!el) return null;
+      const fg = parse(getComputedStyle(el).color), bg = bgOf(el);
+      return { sel, ratio: Math.round(ratio(fg, bg) * 100) / 100 };
+    }).filter(Boolean);
+    const screenBg = parse(getComputedStyle(document.getElementById('screen-queue')).backgroundColor);
+    const sat = Math.max(screenBg[0], screenBg[1], screenBg[2]) - Math.min(screenBg[0], screenBg[1], screenBg[2]);
+    return { pairs, screenBg, sat };
+  });
+  assert.ok(report.pairs.length >= 8, 'measured contrast pairs');
+  for (const p of report.pairs) assert.ok(p.ratio >= 4.5, `${p.sel} contrast ${p.ratio} < 4.5`);
+  assert.ok(report.sat <= 20, 'page background is near-neutral dark, not saturated purple: ' + JSON.stringify(report.screenBg));
+  await ctx.close();
+});
+await check('SOC-110d Amendment 1 B1: Threads tiles are words-only and shorter than Instagram tiles on mobile and desktop', async () => {
+  for (const vp of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const { page, ctx } = await open('#queue-week', vp);
+    const m = await page.evaluate(() => {
+      const th = [...document.querySelectorAll('.qw-tile.qw-threads')];
+      const ig = [...document.querySelectorAll('.qw-tile.qw-insta')];
+      return {
+        thCount: th.length, igCount: ig.length,
+        thMedia: th.reduce((s, e) => s + e.querySelectorAll('.qw-media').length, 0),
+        igMedia: ig.every(e => e.querySelectorAll('.qw-media').length === 1),
+        thMaxH: Math.max(...th.map(e => e.getBoundingClientRect().height)),
+        igMinH: Math.min(...ig.map(e => e.getBoundingClientRect().height))
+      };
+    });
+    assert.ok(m.thCount > 0 && m.igCount > 0, JSON.stringify(m));
+    assert.equal(m.thMedia, 0, 'Threads tiles must be words-only');
+    assert.equal(m.igMedia, true, 'Instagram tiles must carry a portrait media box');
+    assert.ok(m.thMaxH < m.igMinH, `Threads (${m.thMaxH}px) must be shorter than Instagram (${m.igMinH}px) at ${vp.width}px`);
+    await ctx.close();
+  }
+});
+await check('SOC-110d Amendment 1 B2 & B3: Instagram shows real lazy-loaded media frame when available and "No preview" when absent', async () => {
+  const at = new Date(Date.now() + 2 * 3600000).toISOString();
+  rows.push(
+    { id: 'ig-thumb', rowId: 'drliz.instagram.ig-thumb', account: 'drliz', channel: 'instagram', kind: 'reel', at, atKind: 'booked', route: 'buffer', state: 'going', why: '', line: 'Reel with real thumb', stop: 'buffer-delete', queueId: null, thumb: W + '/thumb/reel.png' },
+    { id: 'ig-car', rowId: 'drliz.instagram.ig-car', account: 'drliz', channel: 'instagram', kind: 'carousel', at, atKind: 'projected', route: 'ig-api', state: 'going', why: '', line: 'Carousel with queue media', stop: 'orb-hold', queueId: 'car-1', thumb: null },
+    { id: 'ig-none', rowId: 'drliz.instagram.ig-none', account: 'drliz', channel: 'instagram', kind: 'reel', at, atKind: 'booked', route: 'buffer', state: 'going', why: '', line: 'Reel without thumb', stop: 'buffer-delete', queueId: null, thumb: null }
+  );
+  assert.ok(TINY_PNG.length <= 40 * 1024, 'thumbnail under 40 KB');
+  const { page, ctx } = await open('#queue-week', { width: 1440, height: 900 });
+  await page.waitForFunction(() => {
+    const a = document.querySelector('.qw-tile[data-row="drliz.instagram.ig-thumb"] img.qw-img');
+    const b = document.querySelector('.qw-tile[data-row="drliz.instagram.ig-car"] img.qw-img');
+    return a && a.complete && a.naturalWidth > 0 && b && b.complete && b.naturalWidth > 0;
+  }, null, { timeout: 5000 });
+  const info = await page.evaluate(() => {
+    const readImg = (id) => {
+      const tile = document.querySelector(`.qw-tile[data-row="${id}"]`);
+      const img = tile.querySelector('img.qw-img');
+      const box = tile.querySelector('.qw-media').getBoundingClientRect();
+      return { loading: img.getAttribute('loading'), naturalWidth: img.naturalWidth, portrait: box.height > box.width };
+    };
+    const noneTile = document.querySelector('.qw-tile[data-row="drliz.instagram.ig-none"]');
+    return {
+      thumb: readImg('drliz.instagram.ig-thumb'),
+      car: readImg('drliz.instagram.ig-car'),
+      noneText: noneTile.querySelector('.qw-noprev')?.textContent,
+      noneImgs: noneTile.querySelectorAll('img').length
+    };
+  });
+  assert.equal(info.thumb.loading, 'lazy'); assert.ok(info.thumb.naturalWidth > 0 && info.thumb.portrait);
+  assert.equal(info.car.loading, 'lazy'); assert.ok(info.car.naturalWidth > 0 && info.car.portrait);
+  assert.equal(info.noneText, 'No preview'); assert.equal(info.noneImgs, 0);
   await ctx.close();
 });
 await browser.close(); worker.close(); site.close();

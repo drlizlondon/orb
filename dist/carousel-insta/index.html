@@ -239,42 +239,74 @@
   .q-act.dec .c svg { width: 20px; height: 20px; }
   .q-why { position: absolute; left: 16px; right: 16px; bottom: 70px; z-index: 7; font-size: 12px; font-weight: 700; color: #f9c9e6; text-shadow: 0 1px 2px rgba(0,0,0,0.8); pointer-events: none; }
   .q-card.has-decide.is-reel .q-info { bottom: 84px; }
-  /* SOC-110: the Week view (what is going out, by day). Same plum, pink and cream as the queue card; no new look. */
-  #q-week { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: 84px 0 32px; -webkit-overflow-scrolling: touch; }
-  #q-week h2 { font-size: 15px; font-weight: 700; margin: 18px 16px 8px; display: flex; justify-content: space-between; align-items: baseline; }
-  #q-week h2 small { font-size: 12px; font-weight: 400; color: rgba(250,241,226,0.62); }
-  .qw-banner { margin: 8px 16px 0; padding: 10px 12px; border-radius: 12px; background: #3a1150; border: 1px solid rgba(249,201,230,0.5); font-size: 13px; font-weight: 700; }
-  .qw-banner.err { border-color: #f29bd0; }
+  /* SOC-110 + SOC-110d (Amendment 1): the Week view: quieter neutral dark palette (WCAG AA >= 4.5:1), non-overlapping bar, 7-column desktop grid, tiles resemble what posts (Threads words-only vs Instagram portrait media). */
+  body.q-week-on { background: #121318; }
+  #screen-queue.is-week { max-width: none; background: #121318; color: #f3f1ee; display: flex; flex-direction: column; }
+  #screen-queue.is-week #q-top { position: relative; top: auto; left: auto; right: auto; flex: none; padding: 14px 16px; background: #121318; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  #screen-queue.is-week .q-pillchip { background: #1e2028; border-color: rgba(255,255,255,0.14); color: #f3f1ee; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #screen-queue.is-week #q-menu { top: 60px; background: #1e2028; border-color: rgba(240,182,213,0.45); }
+  #screen-queue.is-week #q-week { position: relative; inset: auto; flex: 1 1 auto; min-height: 0; padding: 8px 0 32px; }
+  #q-week { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: 84px 0 32px; -webkit-overflow-scrolling: touch; color: #f3f1ee; }
+  #q-week h2 { font-size: 15px; font-weight: 700; color: #f3f1ee; margin: 18px 16px 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  #q-week h2 small { font-size: 12px; font-weight: 400; color: #b8bcc8; }
+  .qw-head { max-width: 1560px; margin: 0 auto; }
+  .qw-banner { margin: 8px 16px 0; padding: 10px 12px; border-radius: 12px; background: #1e2028; border: 1px solid rgba(240,182,213,0.45); color: #f3f1ee; font-size: 13px; font-weight: 700; }
+  .qw-banner.err { border-color: #f0b6d5; }
   .qw-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 0; }
-  .qw-nav button { min-width: 44px; min-height: 44px; background: transparent; color: #faf1e2; border: 2px solid #f9c9e6; border-radius: 22px; font: inherit; font-size: 22px; font-weight: 700; line-height: 1; }
-  .qw-nav .lbl { flex: 1; text-align: center; font-size: 15px; font-weight: 700; }
-  .qw-nav .lbl small { display: block; font-size: 12px; font-weight: 400; color: rgba(250,241,226,0.62); }
-  .qw-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px 0; }
-  .qw-chip { flex: none; background: transparent; color: #faf1e2; border: 2px solid #f9c9e6; border-radius: 16px; padding: 4px 12px; font: inherit; font-size: 13px; font-weight: 700; }
-  .qw-chip[aria-pressed="true"] { background: #f9c9e6; color: #3a1150; }
+  .qw-nav button { min-width: 44px; min-height: 44px; background: #1b1d24; color: #f3f1ee; border: 1.5px solid #f0b6d5; border-radius: 22px; font: inherit; font-size: 22px; font-weight: 700; line-height: 1; }
+  .qw-nav .lbl { flex: 1; text-align: center; font-size: 15px; font-weight: 700; color: #f3f1ee; }
+  .qw-nav .lbl small { display: block; font-size: 12px; font-weight: 400; color: #b8bcc8; }
+  .qw-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px 4px; }
+  .qw-chip { flex: none; background: #1b1d24; color: #f3f1ee; border: 1.5px solid rgba(240,182,213,0.55); border-radius: 16px; padding: 4px 12px; font: inherit; font-size: 13px; font-weight: 700; }
+  .qw-chip[aria-pressed="true"] { background: #f0b6d5; color: #121318; border-color: #f0b6d5; }
+  .qw-grid { display: block; max-width: 1560px; margin: 0 auto; }
   .qw-strip { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 4px; }
-  .qw-tile { width: 100%; box-sizing: border-box; min-width: 0; text-align: left; color: #faf1e2; font: inherit; background: #2c1836; border: 1px solid rgba(250,241,226,0.12); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
-  .qw-tile .hd { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .qw-tile .t { font-size: 18px; font-weight: 700; }
-  .qw-tile .b { font-size: 12px; font-weight: 700; color: #f9c9e6; }
-  .qw-tile .pl { font-size: 12px; line-height: 16px; color: rgba(250,241,226,0.8); margin: 0; }
-  .qw-tile .pl b { color: #faf1e2; }
-  .qw-tile .ln { font-size: 13px; line-height: 18px; margin: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .qw-tile .st { font-size: 12px; font-weight: 700; color: #f29bd0; }
-  .qw-none { margin: 0 16px; font-size: 14px; color: rgba(250,241,226,0.62); }
+  .qw-tile { width: 100%; box-sizing: border-box; min-width: 0; text-align: left; color: #f3f1ee; font: inherit; background: #232631; border: 1px solid rgba(255,255,255,0.10); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+  .qw-tile.qw-threads { padding: 8px 10px; background: #1e212a; border-color: rgba(255,255,255,0.12); }
+  .qw-tile.qw-insta { padding: 8px; display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .qw-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .qw-tile.qw-threads .qw-body { gap: 3px; }
+  .qw-media { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: #14161c; border: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; }
+  .qw-media.qw-9x16 { aspect-ratio: 9 / 16; }
+  .qw-media.qw-4x5 { aspect-ratio: 4 / 5; }
+  .qw-media .qw-img, .qw-media .qw-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .qw-noprev { font-size: 11px; font-weight: 600; color: #b8bcc8; padding: 6px; text-align: center; }
+  .qw-tile .hd { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .qw-tile .t { font-size: 16px; font-weight: 700; color: #f3f1ee; }
+  .qw-tile .b { font-size: 12px; font-weight: 700; color: #f0b6d5; }
+  .qw-tile .pl { font-size: 12px; line-height: 16px; color: #b8bcc8; margin: 0; }
+  .qw-tile .pl b { color: #f3f1ee; }
+  .qw-tile .ln { font-size: 13px; line-height: 18px; color: #f3f1ee; margin: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .qw-tile.qw-threads .ln { -webkit-line-clamp: 2; line-clamp: 2; }
+  .qw-tile .st { font-size: 12px; font-weight: 700; color: #f0b6d5; }
+  .qw-none { margin: 0 16px; font-size: 13px; color: #b8bcc8; }
+  #qw-notgoing { max-width: 1560px; margin: 16px auto 0; }
   .qw-ng { list-style: none; margin: 8px 16px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .qw-ng li { font-size: 12px; line-height: 16px; color: rgba(250,241,226,0.8); border-left: 3px solid #f29bd0; padding-left: 8px; overflow-wrap: anywhere; }
-  .qw-ng li b { color: #faf1e2; }
+  .qw-ng li { font-size: 12px; line-height: 16px; color: #c7cbd6; border-left: 3px solid #f0b6d5; padding-left: 8px; overflow-wrap: anywhere; }
+  .qw-ng li b { color: #f3f1ee; }
   .qw-ng .qw-ng-open { display: block; width: 100%; min-height: 44px; margin: 0; padding: 0; text-align: left; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; overflow-wrap: anywhere; }
-  #q-week h3 { font-size: 14px; font-weight: 700; margin: 14px 16px 0; }
-  #q-week h3 small { font-weight: 400; color: rgba(250,241,226,0.62); }
-  #qw-sheet { position: fixed; inset: 0; z-index: 80; background: #1f1026; }
+  #q-week h3 { font-size: 14px; font-weight: 700; color: #f3f1ee; margin: 14px 16px 0; }
+  #q-week h3 small { font-weight: 400; color: #b8bcc8; }
+  #qw-sheet { position: fixed; inset: 0; z-index: 80; background: #121318; color: #f3f1ee; }
   #qw-sheet-in { height: 100%; max-width: 520px; margin: 0 auto; overflow-y: auto; position: relative; padding: 0 16px 24px; }
   #qw-sheet .q-bar button { left: 0; }
-  #qw-sheet p { margin: 10px 0 0; font-size: 15px; line-height: 21px; overflow-wrap: anywhere; }
+  #qw-sheet p { margin: 10px 0 0; font-size: 15px; line-height: 21px; overflow-wrap: anywhere; color: #f3f1ee; }
   #qw-sheet .big { font-size: 22px; font-weight: 700; }
-  #qw-sheet .dim { font-size: 13px; color: rgba(250,241,226,0.7); }
+  #qw-sheet .dim { font-size: 13px; color: #b8bcc8; }
   #qw-hold { margin-top: 18px; width: 100%; }
+  @media (min-width: 1024px) {
+    .qw-nav { max-width: 520px; margin: 0 auto; }
+    .qw-chips { justify-content: center; }
+    .qw-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; padding: 12px 16px 0; align-items: start; }
+    .qw-grid section[data-day] { background: #171920; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 10px; min-width: 0; box-sizing: border-box; }
+    .qw-grid section[data-day] h2 { margin: 0 0 8px; font-size: 14px; flex-direction: column; align-items: flex-start; gap: 2px; }
+    .qw-grid .qw-strip { padding: 0; gap: 8px; }
+    .qw-grid .qw-none { margin: 4px 0 0; }
+    .qw-grid .qw-tile.qw-insta { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+    .qw-grid .qw-tile .t { font-size: 14px; }
+    .qw-grid .qw-tile .b { font-size: 11px; }
+    .qw-grid .qw-tile .ln { font-size: 12px; line-height: 16px; }
+  }
   #q-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; text-align: center; font-size: 16px; font-weight: 700; }
   #q-empty button { margin-top: 12px; }
   #q-toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 16px; background: #3a1150; border: 1px solid rgba(250,241,226,0.12); box-shadow: 0 10px 30px rgba(0,0,0,0.45); white-space: nowrap; }
@@ -778,6 +810,7 @@ function readListScroll() {
 function show(name, o) {
   ['ready', 'trial', 'reel', 'review', 'edit', 'queue'].forEach(n => { $('screen-' + n).hidden = n !== name; });
   document.body.classList.toggle('q-on', name === 'queue');
+  if (name !== 'queue') { document.body.classList.remove('q-week-on'); $('screen-queue').classList.remove('is-week'); qwRelease(); }
   current = name; clearMsg(msgFor(name));
   document.body.classList.toggle('has-bar', name !== 'ready' && name !== 'trial' && name !== 'queue');
   if (name !== 'reel') releaseReelVideo();
@@ -2094,8 +2127,12 @@ function qRender(keepIdx) {
   const present = ['carousel', 'image', 'reel'].filter(k => q.items.some(i => i.kind === k));
   kinds.hidden = !(q.filter === 'feed' && present.length > 1);
   if (!kinds.hidden) present.forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'q-chip'; b.dataset.kind = k; b.setAttribute('aria-pressed', String(q.kind === k)); b.textContent = Q_KIND_NAME[k]; b.addEventListener('click', () => { q.kind = q.kind === k ? '' : k; qMenu(false); qRender(); }); kinds.appendChild(b); });
-  $('q-week').hidden = q.filter !== 'week';
-  if (q.filter === 'week') { qRelease(); host.innerHTML = ''; host.hidden = true; $('q-rail').innerHTML = ''; $('q-empty').hidden = true; $('q-pill').innerHTML = ''; qWeekRender(); return; }
+  const isWk = q.filter === 'week';
+  $('q-week').hidden = !isWk;
+  document.body.classList.toggle('q-week-on', isWk);
+  $('screen-queue').classList.toggle('is-week', isWk);
+  if (isWk) { qRelease(); host.innerHTML = ''; host.hidden = true; $('q-rail').innerHTML = ''; $('q-empty').hidden = true; $('q-pill').innerHTML = ''; qWeekRender(); return; }
+  qwRelease();
   const shown = q.items.filter(i => !q.kind || i.kind === q.kind);
   qRelease();
   host.innerHTML = '';
@@ -2220,15 +2257,77 @@ async function qWeekLoad(tok) {
   }
   qRender();
 }
+const qwBlobs = new Map();
+let qwObs = null;
+function qwRelease() {
+  if (qwObs) { try { qwObs.disconnect(); } catch (e) {} qwObs = null; }
+  qwBlobs.forEach(u => { if (u && u !== 'pending') { try { URL.revokeObjectURL(u); } catch (e) {} } });
+  qwBlobs.clear();
+}
+function qwMediaBox(r) {
+  const portrait = r.kind === 'reel' || r.kind === 'trial-reel' || r.kind === 'story';
+  const box = qwEl('div', 'qw-media ' + (portrait ? 'qw-9x16' : 'qw-4x5'));
+  const showEmpty = () => { box.innerHTML = ''; box.appendChild(qwEl('span', 'qw-noprev', 'No preview')); };
+  const setImg = (src) => {
+    const im = document.createElement('img'); im.className = 'qw-img'; im.loading = 'lazy'; im.decoding = 'async'; im.alt = '';
+    im.addEventListener('error', showEmpty, { once: true });
+    im.src = src; box.appendChild(im);
+  };
+  const thumb = typeof r.thumb === 'string' ? r.thumb.trim() : '';
+  if (thumb && (/^(https?:\/\/|\/|data:image\/)/.test(thumb))) { setImg(thumb); return box; }
+  if (r.queueId && r.stop === 'orb-hold') {
+    if (r.kind === 'carousel' || r.kind === 'image') { setImg(workerBase() + '/img/' + encodeURIComponent(r.queueId) + '/1.png'); return box; }
+    if (r.kind === 'reel' || r.kind === 'trial-reel') {
+      showEmpty();
+      box.dataset.vidId = r.queueId;
+      return box;
+    }
+  }
+  showEmpty();
+  return box;
+}
+function qwObserveVideos(root) {
+  const boxes = [...root.querySelectorAll('.qw-media[data-vid-id]')];
+  if (!boxes.length) return;
+  const load = (box) => {
+    const id = box.dataset.vidId; if (!id || box.dataset.vidLoaded) return;
+    box.dataset.vidLoaded = '1';
+    if (qwBlobs.has(id) && qwBlobs.get(id) !== 'pending') {
+      const v = document.createElement('video'); v.className = 'qw-vid'; v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = qwBlobs.get(id);
+      box.innerHTML = ''; box.appendChild(v); return;
+    }
+    if (qwBlobs.get(id) === 'pending') return;
+    qwBlobs.set(id, 'pending');
+    fetch(workerBase() + '/api/reels/' + encodeURIComponent(id) + '/video', { headers: { Authorization: 'Bearer ' + workerToken() } })
+      .then(res => (res.ok ? res.blob() : null))
+      .then(bl => {
+        if (!bl || !box.isConnected) { if (qwBlobs.get(id) === 'pending') qwBlobs.delete(id); return; }
+        const u = URL.createObjectURL(bl); qwBlobs.set(id, u);
+        const v = document.createElement('video'); v.className = 'qw-vid'; v.muted = true; v.playsInline = true; v.preload = 'metadata';
+        v.addEventListener('error', () => { box.innerHTML = ''; box.appendChild(qwEl('span', 'qw-noprev', 'No preview')); }, { once: true });
+        v.src = u; box.innerHTML = ''; box.appendChild(v);
+      })
+      .catch(() => { if (qwBlobs.get(id) === 'pending') qwBlobs.delete(id); });
+  };
+  if (typeof IntersectionObserver === 'undefined') { boxes.forEach(load); return; }
+  qwObs = new IntersectionObserver((entries) => {
+    entries.forEach(en => { if (en.isIntersecting) { qwObs.unobserve(en.target); load(en.target); } });
+  }, { root: $('q-week'), rootMargin: '120px' });
+  boxes.forEach(b => qwObs.observe(b));
+}
 function qwEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function qwTile(r) {
-  const b = qwEl('button', 'qw-tile'); b.type = 'button'; b.dataset.row = r.rowId; b.dataset.state = qwStatus(r) || r.state;
+  const isTh = r.channel === 'threads', isIg = r.channel === 'instagram';
+  const b = qwEl('button', 'qw-tile' + (isTh ? ' qw-threads' : isIg ? ' qw-insta' : '')); b.type = 'button'; b.dataset.row = r.rowId; b.dataset.state = qwStatus(r) || r.state; b.dataset.channel = r.channel || '';
   const pl = qwPlacement(r);
+  if (isIg) b.appendChild(qwMediaBox(r));
+  const body = qwEl('div', 'qw-body');
   const hd = qwEl('div', 'hd'); hd.appendChild(qwEl('span', 't', (r.atKind === 'booked' ? '' : '~') + qwHm(r.at)));
-  hd.appendChild(qwEl('span', 'b', qwBadge(r))); b.appendChild(hd);
-  b.appendChild(qwEl('p', 'pl', pl[0]));
-  b.appendChild(qwEl('p', 'ln', String(r.line || '').slice(0, 140)));
-  const st = qwStatus(r) || (r.atKind === 'booked' ? '' : 'Not booked yet'); if (st) b.appendChild(qwEl('span', 'st', st));
+  hd.appendChild(qwEl('span', 'b', qwBadge(r))); body.appendChild(hd);
+  body.appendChild(qwEl('p', 'pl', pl[0]));
+  body.appendChild(qwEl('p', 'ln', String(r.line || '').slice(0, 140)));
+  const st = qwStatus(r) || (r.atKind === 'booked' ? '' : 'Not booked yet'); if (st) body.appendChild(qwEl('span', 'st', st));
+  b.appendChild(body);
   b.addEventListener('click', () => qwOpen(r));
   return b;
 }
@@ -2248,6 +2347,7 @@ const qwDestKey = r => r.account + '/' + r.channel;
 const qwDestLabel = r => (QW_ACCT[r.account] || 'Unknown channel') + (QW_ACCT[r.account] ? ' ' + (QW_CHAN[r.channel] || r.channel) : '');
 function qwRange(base, off) { const f = o => qwUk(base + o * 86400000, { day: 'numeric', month: 'short' }); return f(off * 7) + ' to ' + f(off * 7 + 6); }
 function qWeekRender() {
+  qwRelease();
   const host = $('q-week'); host.innerHTML = '';
   if (wk.failed || !wk.rows) { host.appendChild(qwEl('div', 'qw-banner err', 'Could not load the week. Missing data, not an empty list.')); return; }
   if (wk.cachedAt) host.appendChild(qwEl('div', 'qw-banner err', 'Could not refresh. Showing the week as last loaded at ' + qwHm(wk.cachedAt) + '.'));
@@ -2255,19 +2355,21 @@ function qWeekRender() {
   else if (!qwFresh()) host.appendChild(qwEl('div', 'qw-banner', 'Last update from your Mac: ' + qwHm(wk.asOf)));
   { const n = wk.rows.filter(r => r.at && qwKind(r) === 'going' && Date.parse(r.at) >= Date.now() && Date.parse(r.at) < Date.now() + 7 * 86400000).length; $('q-pill').innerHTML = '<b>' + n + '</b> going out this week'; }
   const today = qwDay(Date.now()); const base = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10), 12);
+  const head = qwEl('div', 'qw-head');
   const nav = qwEl('div', 'qw-nav'); nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', 'Choose the week');
   const nb = (txt, label, d) => { const b = qwEl('button', '', txt); b.type = 'button'; b.setAttribute('aria-label', label); b.dataset.nav = d > 0 ? 'next' : 'prev'; b.addEventListener('click', () => { wk.offset += d; qWeekRender(); }); return b; };
   const lbl = qwEl('div', 'lbl', wk.offset === 0 ? 'This week' : wk.offset === -1 ? 'Last week' : wk.offset === 1 ? 'Next week' : qwRange(base, wk.offset)); lbl.dataset.nav = 'label';
   if (wk.offset >= -1 && wk.offset <= 1) lbl.appendChild(qwEl('small', '', qwRange(base, wk.offset)));
-  nav.appendChild(nb('\u2039', 'Previous week', -1)); nav.appendChild(lbl); nav.appendChild(nb('\u203a', 'Next week', 1)); host.appendChild(nav);
+  nav.appendChild(nb('\u2039', 'Previous week', -1)); nav.appendChild(lbl); nav.appendChild(nb('\u203a', 'Next week', 1)); head.appendChild(nav);
   // one row of single-select chips, one per real destination (account + channel) in the rows; exactly one is pressed
   const dests = []; wk.rows.forEach(r => { if (!dests.some(d => d.key === qwDestKey(r))) dests.push({ key: qwDestKey(r), label: qwDestLabel(r) }); });
   if (wk.dest && !dests.some(d => d.key === wk.dest)) wk.dest = '';
   const chips = qwEl('div', 'qw-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Filter the week');
   const chip = (label, key) => { const on = wk.dest === key; const b = qwEl('button', 'qw-chip', label); b.type = 'button'; b.dataset.chip = key; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', () => { wk.dest = key; qWeekRender(); }); chips.appendChild(b); };
   chip('All', ''); dests.forEach(d => chip(d.label, d.key));
-  host.appendChild(chips);
+  head.appendChild(chips); host.appendChild(head);
   const rows = wk.rows.filter(r => !wk.dest || qwDestKey(r) === wk.dest);
+  const grid = qwEl('div', 'qw-grid');
   for (let i = 0; i < 7; i++) {
     const ms = base + (wk.offset * 7 + i) * 86400000, key = qwDay(ms);
     const tiles = rows.filter(r => r.at && qwKind(r) === 'going' && qwDay(Date.parse(r.at)) === key).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -2275,8 +2377,10 @@ function qWeekRender() {
     const sec = document.createElement('section'); sec.dataset.day = key; sec.appendChild(h);
     if (tiles.length) { const strip = qwEl('div', 'qw-strip'); tiles.forEach(r => strip.appendChild(qwTile(r))); sec.appendChild(strip); }
     else sec.appendChild(qwEl('p', 'qw-none', 'Nothing going out'));
-    host.appendChild(sec);
+    grid.appendChild(sec);
   }
+  host.appendChild(grid);
+  qwObserveVideos(grid);
   const off = rows.filter(r => qwKind(r) !== 'going');
   if (off.length) {
     const wrap = document.createElement('section'); wrap.id = 'qw-notgoing'; wrap.appendChild(qwEl('h2', '', 'Not going')); wrap.lastChild.appendChild(qwEl('small', '', off.length + ' posts'));
