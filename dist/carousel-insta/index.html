@@ -316,6 +316,83 @@
     .qw-grid .qw-tile.qw-visual .ln { font-size: 11px; line-height: 14px; -webkit-line-clamp: 1; line-clamp: 1; }
     .qw-grid .qw-tile.qw-visual .st { font-size: 10px; line-height: 13px; }
   }
+  /* Unified Week + 3-col Instagram Grid + Click-to-Approve Review Modal */
+  .qw-views { display: inline-flex; gap: 4px; background: #1b1d24; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 3px; }
+  .qw-views button { min-height: 36px; padding: 4px 14px; border: 0; border-radius: 16px; background: transparent; color: #b8bcc8; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .qw-views button[aria-selected="true"] { background: #f0b6d5; color: #121318; }
+  .qw-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px 0; max-width: 1560px; margin: 0 auto; }
+  .qw-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 700; line-height: 15px; width: fit-content; }
+  .qw-pill.is-review { background: #2e2614; color: #f7d88b; border: 1px solid rgba(247,216,139,0.35); }
+  .qw-pill.is-approved { background: #132b1e; color: #8ee6b0; border: 1px solid rgba(142,230,176,0.35); }
+  .qw-pill.is-scheduled { background: #152336; color: #9cc8ff; border: 1px solid rgba(156,200,255,0.30); }
+  .qw-pill.is-edits { background: #301824; color: #f5a9c8; border: 1px solid rgba(245,169,200,0.35); }
+  .qw-pill.is-hold { background: #262833; color: #c7cbd6; border: 1px solid rgba(255,255,255,0.16); }
+  .qw-review-tray { max-width: 1560px; margin: 10px auto 0; padding: 0 16px; }
+  .qw-review-tray h2 { margin: 0 0 8px !important; }
+  .qw-review-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-items: start; }
+  .qw-rcard { position: relative; text-align: left; color: #f3f1ee; font: inherit; background: #1e212a; border: 1px solid rgba(247,216,139,0.30); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 5px; cursor: pointer; min-width: 0; overflow: hidden; }
+  .qw-rcard[data-rstate="approved"] { border-color: rgba(142,230,176,0.45); background: #16241d; }
+  .qw-rcard[data-rstate="edits"] { border-color: rgba(245,169,200,0.45); }
+  .qw-rcard .qw-media { border-radius: 8px; aspect-ratio: 4 / 5; }
+  .qw-rcard .ln { font-size: 12px; line-height: 16px; color: #f3f1ee; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .qw-rcard .b { font-size: 11px; font-weight: 700; color: #f0b6d5; }
+  .qwg-wrap { max-width: 1280px; margin: 12px auto 0; padding: 0 16px; display: flex; flex-direction: column; gap: 14px; }
+  .qwg-acctbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .qwg-handle { font-size: 15px; font-weight: 700; color: #f3f1ee; }
+  .qwg-handle small { font-size: 12px; font-weight: 400; color: #b8bcc8; margin-left: 8px; }
+  .qwg-split { display: flex; flex-direction: column; gap: 16px; }
+  .qwg-table-box { display: none; background: #171920; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; overflow: hidden; }
+  .qwg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .qwg-table th { text-align: left; font-size: 11px; font-weight: 700; color: #b8bcc8; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); background: #1b1d24; }
+  .qwg-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.06); color: #f3f1ee; vertical-align: middle; }
+  .qwg-table tr { cursor: pointer; }
+  .qwg-table tr:hover td { background: rgba(255,255,255,0.04); }
+  .qwg-table tr[data-rstate="approved"] td { background: rgba(19,43,30,0.65); }
+  .qwg-table .cap { max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #c7cbd6; }
+  .qwg-phone { background: #171920; border: 1px solid rgba(255,255,255,0.10); border-radius: 16px; padding: 10px; max-width: 440px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+  .qwg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .qwg-cell { position: relative; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; background: #232631; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #b8bcc8; font: inherit; }
+  .qwg-cell img, .qwg-cell video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .qwg-cell .qwg-tag { position: absolute; top: 5px; left: 5px; z-index: 2; padding: 2px 6px; border-radius: 8px; font-size: 10px; font-weight: 700; line-height: 13px; }
+  .qwg-cell .qwg-tag.is-review { background: #2e2614; color: #f7d88b; }
+  .qwg-cell .qwg-tag.is-approved { background: #132b1e; color: #8ee6b0; }
+  .qwg-cell .qwg-tag.is-scheduled { background: #152336; color: #9cc8ff; }
+  .qwg-cell .qwg-tag.is-edits { background: #301824; color: #f5a9c8; }
+  .qwg-cell .qwg-kind { position: absolute; right: 5px; bottom: 5px; z-index: 2; background: #121318; color: #f3f1ee; border-radius: 6px; padding: 1px 5px; font-size: 10px; font-weight: 700; }
+  @media (min-width: 1024px) {
+    .qwg-split { display: grid; grid-template-columns: minmax(0, 1.35fr) 390px; gap: 18px; align-items: start; }
+    .qwg-table-box { display: block; }
+    .qwg-phone { margin: 0; }
+    .qw-topbar { padding: 8px 14px 0; }
+    .qw-review-tray { padding: 0 14px; }
+  }
+  #qwr-modal { position: fixed; inset: 0; z-index: 85; background: rgba(10,11,15,0.82); display: flex; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box; }
+  #qwr-modal[hidden] { display: none; }
+  #qwr-card { width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; background: #171920; color: #f3f1ee; border: 1px solid rgba(255,255,255,0.14); border-radius: 18px; padding: 12px 14px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; }
+  .qwr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .qwr-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .qwr-who b { font-size: 14px; color: #f3f1ee; }
+  .qwr-close { min-width: 44px; min-height: 44px; background: #232631; color: #f3f1ee; border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; font: inherit; font-size: 13px; font-weight: 700; padding: 0 12px; cursor: pointer; }
+  #qwr-stage { position: relative; width: auto; max-width: 100%; height: 360px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #121318; border: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 5; }
+  #qwr-stage.is-9x16 { aspect-ratio: 9 / 16; height: 380px; }
+  #qwr-stage img, #qwr-stage video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .qwr-cap { font-size: 14px; line-height: 20px; color: #f3f1ee; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .qwr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: #b8bcc8; }
+  .qwr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .qwr-actions button { flex: 1 1 0; min-height: 44px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 8px 12px; }
+  .qwr-btn-req { background: #232631; color: #f3f1ee; border: 1px solid rgba(255,255,255,0.18); }
+  .qwr-btn-app { background: #f0b6d5; color: #121318; border: 0; }
+  .qwr-btn-sec { background: #1e212a; color: #f0b6d5; border: 1.5px solid #f0b6d5; }
+  .qwr-actions button:disabled { opacity: 0.5; cursor: default; }
+  #qwr-change-box { background: #121318; border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  #qwr-change-box[hidden] { display: none; }
+  #qwr-change-box label { font-size: 13px; font-weight: 700; color: #f3f1ee; }
+  #qwr-change-note { width: 100%; min-height: 76px; box-sizing: border-box; background: #1b1d24; color: #f3f1ee; border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; }
+  .qwr-change-btns { display: flex; justify-content: flex-end; gap: 8px; }
+  .qwr-change-btns button { min-height: 40px; padding: 6px 14px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  #qwr-slides-nav { display: flex; justify-content: center; gap: 6px; }
+  #qwr-slides-nav button { min-width: 28px; min-height: 28px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18); background: #232631; color: #f3f1ee; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+  #qwr-slides-nav button[aria-current="true"] { background: #f0b6d5; color: #121318; border-color: #f0b6d5; }
   #q-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; text-align: center; font-size: 16px; font-weight: 700; }
   #q-empty button { margin-top: 12px; }
   #q-toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 16px; background: #3a1150; border: 1px solid rgba(250,241,226,0.12); box-shadow: 0 10px 30px rgba(0,0,0,0.45); white-space: nowrap; }
@@ -455,6 +532,28 @@
       <p id="qw-how" class="dim"></p>
       <button id="qw-hold" class="main-btn" type="button">Hold</button>
       <div id="qw-msg" class="msg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+  <div id="qwr-modal" hidden>
+    <div id="qwr-card" role="dialog" aria-modal="true" aria-label="Post review">
+      <div class="qwr-head">
+        <div class="qwr-who"><b id="qwr-handle"></b><span id="qwr-pill" class="qw-pill"></span></div>
+        <button id="qwr-close" class="qwr-close" type="button">Close</button>
+      </div>
+      <div id="qwr-stage"></div>
+      <div id="qwr-slides-nav" hidden></div>
+      <p id="qwr-cap" class="qwr-cap"></p>
+      <div id="qwr-meta" class="qwr-meta"></div>
+      <div id="qwr-change-box" hidden>
+        <label for="qwr-change-note">What should change?</label>
+        <textarea id="qwr-change-note" maxlength="500" placeholder="Write your feedback for this post..."></textarea>
+        <div class="qwr-change-btns">
+          <button id="qwr-change-cancel" class="qwr-btn-req" type="button">Cancel</button>
+          <button id="qwr-change-send" class="qwr-btn-app" type="button">Send</button>
+        </div>
+      </div>
+      <div id="qwr-actions" class="qwr-actions"></div>
+      <div id="qwr-msg" class="msg" role="status" aria-live="polite"></div>
     </div>
   </div>
   <div id="q-sheet" hidden>
@@ -2217,14 +2316,16 @@ async function qBadgeLoad() {
 // What is going out, by day, from the Worker's week (GET /api/queue/week, pushed by the Mac). Reads only; Hold on a Buffer row is the week hold,
 // Hold on a queue row is the queue's own. "Stopped" is shown only when the week says the row is held; until then it says "Stopping".
 const QW_ACCT = { drliz: 'Dr Liz', rsa: 'RainbowShapeArt', 'little-luxury': 'The Little Luxury' };
+const QW_HANDLE = { drliz: '@drlizlondon', rsa: '@rainbowshapeart', 'little-luxury': '@thelittleluxury' };
 const QW_CHAN = { instagram: 'Instagram', threads: 'Threads', tiktok: 'TikTok', facebook: 'Facebook', youtube: 'YouTube', linkedin: 'LinkedIn', pinterest: 'Pinterest', bluesky: 'Bluesky', x: 'X' };
 const QW_VISUAL = { reel: 1, 'trial-reel': 1, story: 1, carousel: 1, image: 1, video: 1, short: 1 };
 const qwIsVisual = r => (r.kind === 'text' ? false : (!!QW_VISUAL[r.kind] || (r.channel !== 'threads' && r.channel !== 'x' && r.channel !== 'bluesky')));
-let wk = { rows: null, asOf: null, failed: false, cachedAt: '', dest: '', offset: 0, sheet: '', busy: false };
+let wk = { rows: null, asOf: null, failed: false, cachedAt: '', dest: '', offset: 0, sheet: '', busy: false, view: 'week', gridAcct: '', review: [], reviewState: {}, modal: null, modalSlide: 0 };
 const qwUk = (iso, o) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'Europe/London' }, o)).format(new Date(iso));
 const qwHm = iso => qwUk(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const qwDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date(ms));
 const qwAcct = r => QW_ACCT[r.account] || 'Unknown';
+const qwHandle = a => QW_HANDLE[a] || (a ? '@' + a : '@account');
 const qwBadge = r => (QW_ACCT[r.account] ? QW_ACCT[r.account] + ' ' + (QW_CHAN[r.channel] || r.channel) : 'Unknown channel') + (r.kind === 'trial-reel' ? ' · trial' : '');
 function qwPlacement(r) { // the same words as going-out.mjs placement()
   if (r.channel === 'threads') return ['Threads', 'On your Threads profile'];
@@ -2256,15 +2357,20 @@ function qwStatus(r) { // words for the state; "Stopped" only when the week itse
 }
 function qwFresh() { return wk.asOf && Date.now() - Date.parse(wk.asOf) <= 20 * 60000; }
 async function qWeekLoad(tok) {
-  let r; try { r = await api('/api/queue/week'); } catch (e) { r = { ok: false, data: {} }; }
+  const [r, rev] = await Promise.all([
+    api('/api/queue/week').catch(() => ({ ok: false, data: {} })),
+    api('/api/queue?filter=to_decide').catch(() => ({ ok: false, data: {} })),
+  ]);
   if (tok !== qTok) return;
   if (r.ok && Array.isArray(r.data.rows)) {
     wk.rows = r.data.rows; wk.asOf = r.data.asOf || null; wk.failed = false; wk.cachedAt = '';
+    wk.review = (rev && rev.ok && Array.isArray(rev.data.items)) ? rev.data.items.map(qBust) : [];
     lsSet('orb.week', JSON.stringify({ rows: wk.rows, asOf: wk.asOf, at: new Date().toISOString() }));
   } else {
     let c = null; try { c = JSON.parse(lsGet('orb.week')); } catch (e) {}
     if (c && Array.isArray(c.rows)) { wk.rows = c.rows; wk.asOf = c.asOf || null; wk.cachedAt = c.at || ''; wk.failed = false; }
     else { wk.rows = null; wk.asOf = null; wk.failed = true; wk.cachedAt = ''; }
+    wk.review = [];
   }
   qRender();
 }
@@ -2357,6 +2463,36 @@ function qwGroup(r) { return r.state === 'needs-fix' ? 'Needs a fix' : /^no twin
 const qwDestKey = r => r.account + '/' + r.channel;
 const qwDestLabel = r => (QW_ACCT[r.account] || 'Unknown channel') + (QW_ACCT[r.account] ? ' ' + (QW_CHAN[r.channel] || r.channel) : '');
 function qwRange(base, off) { const f = o => qwUk(base + o * 86400000, { day: 'numeric', month: 'short' }); return f(off * 7) + ' to ' + f(off * 7 + 6); }
+function qwReviewPill(it) {
+  const ov = wk.reviewState[it.id];
+  if (ov) return ov;
+  if (it.qstate === 'ready' || it.qstate === 'scheduled') return { code: 'approved', label: 'Approved' };
+  if (it.qstate === 'needs_edits') return { code: 'edits', label: 'Changes requested' };
+  return { code: 'review', label: 'For review' };
+}
+function qwPillCls(code) { return 'qw-pill is-' + (code || 'review'); }
+function qwReviewThumbSrc(it, slideIdx = 0) {
+  if (it.thumb && /^(https?:\/\/|\/|data:image\/)/.test(String(it.thumb))) return String(it.thumb).startsWith('/') ? workerBase() + it.thumb : it.thumb;
+  const imgs = Array.isArray(it.media && it.media.images) ? it.media.images : [];
+  if (imgs.length) {
+    const s = imgs[Math.min(slideIdx, imgs.length - 1)];
+    if (typeof s === 'string') return s.startsWith('/') ? workerBase() + s : s;
+  }
+  if (!qIsReel(it) && it.id) return workerBase() + '/img/' + encodeURIComponent(it.id) + '/' + (slideIdx + 1) + '.png';
+  return '';
+}
+function qwReviewMediaBox(it, aspect = 'qw-4x5') {
+  const box = qwEl('div', 'qw-media ' + (qIsReel(it) ? 'qw-9x16' : aspect));
+  const showEmpty = () => { box.innerHTML = ''; box.appendChild(qwEl('span', 'qw-noprev', 'No preview')); };
+  const src = qwReviewThumbSrc(it, 0);
+  if (src) {
+    const im = document.createElement('img'); im.className = 'qw-img'; im.loading = 'lazy'; im.decoding = 'async'; im.alt = '';
+    im.addEventListener('error', showEmpty, { once: true });
+    im.src = src; box.appendChild(im); return box;
+  }
+  if (qIsReel(it) && it.id) { showEmpty(); box.dataset.vidId = it.id; return box; }
+  showEmpty(); return box;
+}
 function qWeekRender() {
   qwRelease();
   const host = $('q-week'); host.innerHTML = '';
@@ -2367,11 +2503,28 @@ function qWeekRender() {
   { const n = wk.rows.filter(r => r.at && qwKind(r) === 'going' && Date.parse(r.at) >= Date.now() && Date.parse(r.at) < Date.now() + 7 * 86400000).length; $('q-pill').innerHTML = '<b>' + n + '</b> going out this week'; }
   const today = qwDay(Date.now()); const base = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10), 12);
   const head = qwEl('div', 'qw-head');
-  const nav = qwEl('div', 'qw-nav'); nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', 'Choose the week');
-  const nb = (txt, label, d) => { const b = qwEl('button', '', txt); b.type = 'button'; b.setAttribute('aria-label', label); b.dataset.nav = d > 0 ? 'next' : 'prev'; b.addEventListener('click', () => { wk.offset += d; qWeekRender(); }); return b; };
-  const lbl = qwEl('div', 'lbl', wk.offset === 0 ? 'This week' : wk.offset === -1 ? 'Last week' : wk.offset === 1 ? 'Next week' : qwRange(base, wk.offset)); lbl.dataset.nav = 'label';
-  if (wk.offset >= -1 && wk.offset <= 1) lbl.appendChild(qwEl('small', '', qwRange(base, wk.offset)));
-  nav.appendChild(nb('\u2039', 'Previous week', -1)); nav.appendChild(lbl); nav.appendChild(nb('\u203a', 'Next week', 1)); head.appendChild(nav);
+  const topbar = qwEl('div', 'qw-topbar');
+  const views = qwEl('div', 'qw-views'); views.setAttribute('role', 'tablist'); views.setAttribute('aria-label', 'Overview layout');
+  [['week', 'Week'], ['grid', 'Grid']].forEach(([v, txt]) => {
+    const b = qwEl('button', '', txt); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.view = v; b.setAttribute('aria-selected', String(wk.view === v));
+    b.addEventListener('click', () => { wk.view = v; qWeekRender(); });
+    views.appendChild(b);
+  });
+  topbar.appendChild(views);
+  if (wk.view === 'week') {
+    const nav = qwEl('div', 'qw-nav'); nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', 'Choose the week');
+    const nb = (txt, label, d) => { const b = qwEl('button', '', txt); b.type = 'button'; b.setAttribute('aria-label', label); b.dataset.nav = d > 0 ? 'next' : 'prev'; b.addEventListener('click', () => { wk.offset += d; qWeekRender(); }); return b; };
+    const lbl = qwEl('div', 'lbl', wk.offset === 0 ? 'This week' : wk.offset === -1 ? 'Last week' : wk.offset === 1 ? 'Next week' : qwRange(base, wk.offset)); lbl.dataset.nav = 'label';
+    if (wk.offset >= -1 && wk.offset <= 1) lbl.appendChild(qwEl('small', '', qwRange(base, wk.offset)));
+    nav.appendChild(nb('\u2039', 'Previous week', -1)); nav.appendChild(lbl); nav.appendChild(nb('\u203a', 'Next week', 1)); topbar.appendChild(nav);
+  }
+  head.appendChild(topbar);
+  if (wk.view === 'grid') {
+    host.appendChild(head);
+    qGridRender(host);
+    qwObserveVideos(host);
+    return;
+  }
   // one row of single-select chips, one per real destination (account + channel) in the rows; exactly one is pressed
   const dests = []; wk.rows.forEach(r => { if (!dests.some(d => d.key === qwDestKey(r))) dests.push({ key: qwDestKey(r), label: qwDestLabel(r) }); });
   if (wk.dest && !dests.some(d => d.key === wk.dest)) wk.dest = '';
@@ -2379,6 +2532,24 @@ function qWeekRender() {
   const chip = (label, key) => { const on = wk.dest === key; const b = qwEl('button', 'qw-chip', label); b.type = 'button'; b.dataset.chip = key; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', () => { wk.dest = key; qWeekRender(); }); chips.appendChild(b); };
   chip('All', ''); dests.forEach(d => chip(d.label, d.key));
   head.appendChild(chips); host.appendChild(head);
+  const revList = (wk.review || []).filter(it => !wk.dest || (it.account || 'drliz') + '/instagram' === wk.dest);
+  if (revList.length) {
+    const tray = document.createElement('section'); tray.className = 'qw-review-tray'; tray.id = 'qw-review-tray';
+    const rh = qwEl('h2', '', 'For review'); rh.appendChild(qwEl('small', '', revList.length + ' waiting'));
+    tray.appendChild(rh);
+    const list = qwEl('div', 'qw-review-list');
+    revList.forEach(it => {
+      const st = qwReviewPill(it);
+      const card = qwEl('button', 'qw-rcard'); card.type = 'button'; card.dataset.reviewId = it.id; card.dataset.rstate = st.code;
+      card.appendChild(qwReviewMediaBox(it, 'qw-4x5'));
+      card.appendChild(qwEl('span', qwPillCls(st.code), st.label));
+      card.appendChild(qwEl('span', 'b', qwHandle(it.account || 'drliz')));
+      card.appendChild(qwEl('p', 'ln', String(it.caption || it.title || '').slice(0, 120)));
+      card.addEventListener('click', () => qwrOpenReview(it));
+      list.appendChild(card);
+    });
+    tray.appendChild(list); host.appendChild(tray);
+  }
   const rows = wk.rows.filter(r => !wk.dest || qwDestKey(r) === wk.dest);
   const grid = qwEl('div', 'qw-grid');
   for (let i = 0; i < 7; i++) {
@@ -2391,7 +2562,7 @@ function qWeekRender() {
     grid.appendChild(sec);
   }
   host.appendChild(grid);
-  qwObserveVideos(grid);
+  qwObserveVideos(host);
   const off = rows.filter(r => qwKind(r) !== 'going');
   if (off.length) {
     const wrap = document.createElement('section'); wrap.id = 'qw-notgoing'; wrap.appendChild(qwEl('h2', '', 'Not going')); wrap.lastChild.appendChild(qwEl('small', '', off.length + ' posts'));
@@ -2403,6 +2574,192 @@ function qWeekRender() {
     host.appendChild(wrap);
   }
 }
+function qGridRender(host) {
+  const wrap = qwEl('div', 'qwg-wrap'); wrap.id = 'qw-ig-grid';
+  const accts = [];
+  (wk.review || []).forEach(it => { const a = it.account || 'drliz'; if (!accts.includes(a)) accts.push(a); });
+  (wk.rows || []).forEach(r => { if (r.account && qwIsVisual(r) && !accts.includes(r.account)) accts.push(r.account); });
+  if (!accts.length) accts.push('drliz');
+  if (!wk.gridAcct || !accts.includes(wk.gridAcct)) wk.gridAcct = accts[0];
+  const revItems = (wk.review || []).filter(it => (it.account || 'drliz') === wk.gridAcct);
+  const schedRows = (wk.rows || []).filter(r => r.account === wk.gridAcct && qwKind(r) === 'going' && qwIsVisual(r)).sort((a, b) => Date.parse(a.at || 0) - Date.parse(b.at || 0));
+  const bar = qwEl('div', 'qwg-acctbar');
+  const h = qwEl('div', 'qwg-handle', qwHandle(wk.gridAcct));
+  h.appendChild(qwEl('small', '', revItems.length + ' for review · ' + schedRows.length + ' scheduled'));
+  bar.appendChild(h);
+  const aChips = qwEl('div', 'qw-chips'); aChips.style.padding = '0';
+  accts.forEach(a => {
+    const b = qwEl('button', 'qw-chip', QW_ACCT[a] || a); b.type = 'button'; b.dataset.gridAcct = a; b.setAttribute('aria-pressed', String(wk.gridAcct === a));
+    b.addEventListener('click', () => { wk.gridAcct = a; qWeekRender(); });
+    aChips.appendChild(b);
+  });
+  bar.appendChild(aChips); wrap.appendChild(bar);
+  const entries = [
+    ...revItems.map(it => { const st = qwReviewPill(it); return { type: 'review', id: it.id, item: it, status: st, when: it.trialSlot ? qwUk(it.trialSlot, { day: 'numeric', month: 'short' }) + ' ' + qwHm(it.trialSlot) : 'Awaiting approval', kindLabel: qIsReel(it) ? 'Reel' : (Array.isArray(it.slides) && it.slides.length > 1 ? 'Carousel' : 'Post'), caption: String(it.caption || it.title || '') }; }),
+    ...schedRows.map(r => { const st = qwStatus(r); const code = st === 'Stopping' ? 'edits' : st === 'Waiting' ? 'review' : 'scheduled'; return { type: 'row', id: r.rowId, row: r, status: { code, label: st || 'Scheduled' }, when: r.at ? qwUk(r.at, { day: 'numeric', month: 'short' }) + ' ' + qwHm(r.at) : 'No time', kindLabel: qwPlacement(r)[0], caption: String(r.text || r.line || '') }; }),
+  ];
+  if (!entries.length) { wrap.appendChild(qwEl('p', 'qw-none', 'No visual posts for this account yet.')); host.appendChild(wrap); return; }
+  const split = qwEl('div', 'qwg-split');
+  // Left pane (desktop): calendar table synced live with approvals
+  const tBox = qwEl('div', 'qwg-table-box');
+  const tbl = document.createElement('table'); tbl.className = 'qwg-table';
+  tbl.innerHTML = '<thead><tr><th>Status</th><th>Schedule</th><th>Type</th><th>Caption</th></tr></thead>';
+  const tb = document.createElement('tbody');
+  entries.forEach(e => {
+    const tr = document.createElement('tr'); tr.dataset.entryId = e.id; tr.dataset.rstate = e.status.code;
+    const tdSt = document.createElement('td'); tdSt.appendChild(qwEl('span', qwPillCls(e.status.code), e.status.label));
+    const tdW = qwEl('td', '', e.when);
+    const tdK = qwEl('td', '', e.kindLabel);
+    const tdC = qwEl('td', 'cap', e.caption.slice(0, 90));
+    tr.append(tdSt, tdW, tdK, tdC);
+    tr.addEventListener('click', () => (e.type === 'review' ? qwrOpenReview(e.item) : qwrOpenRow(e.row)));
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb); tBox.appendChild(tbl); split.appendChild(tBox);
+  // Right pane (mobile + desktop): 3-column Instagram profile grid
+  const phone = qwEl('div', 'qwg-phone');
+  const igGrid = qwEl('div', 'qwg-grid');
+  entries.forEach(e => {
+    const cell = qwEl('button', 'qwg-cell'); cell.type = 'button'; cell.dataset.entryId = e.id; cell.dataset.rstate = e.status.code;
+    const showEmpty = () => { cell.querySelectorAll('img,video,.qw-noprev').forEach(n => n.remove()); cell.appendChild(qwEl('span', 'qw-noprev', 'No preview')); };
+    const src = e.type === 'review' ? qwReviewThumbSrc(e.item, 0) : (typeof e.row.thumb === 'string' && /^(https?:\/\/|\/|data:image\/)/.test(e.row.thumb.trim()) ? (e.row.thumb.trim().startsWith('/') ? workerBase() + e.row.thumb.trim() : e.row.thumb.trim()) : (e.row.queueId && e.row.stop === 'orb-hold' && (e.row.kind === 'carousel' || e.row.kind === 'image') ? workerBase() + '/img/' + encodeURIComponent(e.row.queueId) + '/1.png' : ''));
+    if (src) {
+      const im = document.createElement('img'); im.loading = 'lazy'; im.decoding = 'async'; im.alt = '';
+      im.addEventListener('error', showEmpty, { once: true }); im.src = src; cell.appendChild(im);
+    } else if (e.type === 'review' && qIsReel(e.item) && e.item.id) {
+      showEmpty(); cell.dataset.vidId = e.item.id; cell.classList.add('qw-media');
+    } else if (e.type === 'row' && e.row.queueId && e.row.stop === 'orb-hold' && (e.row.kind === 'reel' || e.row.kind === 'trial-reel')) {
+      showEmpty(); cell.dataset.vidId = e.row.queueId; cell.classList.add('qw-media');
+    } else showEmpty();
+    cell.appendChild(qwEl('span', 'qwg-tag is-' + e.status.code, e.status.label));
+    cell.appendChild(qwEl('span', 'qwg-kind', e.kindLabel));
+    cell.addEventListener('click', () => (e.type === 'review' ? qwrOpenReview(e.item) : qwrOpenRow(e.row)));
+    igGrid.appendChild(cell);
+  });
+  phone.appendChild(igGrid); split.appendChild(phone);
+  wrap.appendChild(split); host.appendChild(wrap);
+}
+function qwrOpenReview(it) { wk.modal = { type: 'review', id: it.id }; wk.modalSlide = 0; $('qwr-change-box').hidden = true; $('qwr-change-note').value = ''; clearMsg($('qwr-msg')); qwrRender(); }
+function qwrOpenRow(r) { wk.modal = { type: 'row', rowId: r.rowId }; wk.modalSlide = 0; $('qwr-change-box').hidden = true; $('qwr-change-note').value = ''; clearMsg($('qwr-msg')); qwrRender(); }
+function qwrClose() { wk.modal = null; $('qwr-modal').hidden = true; $('qwr-stage').innerHTML = ''; clearMsg($('qwr-msg')); }
+function qwrRender() {
+  const m = wk.modal; const modal = $('qwr-modal');
+  if (!m) { modal.hidden = true; return; }
+  const stage = $('qwr-stage'); const nav = $('qwr-slides-nav'); const acts = $('qwr-actions');
+  stage.innerHTML = ''; nav.innerHTML = ''; nav.hidden = true; acts.innerHTML = '';
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (m.type === 'review') {
+    const it = (wk.review || []).find(x => x.id === m.id);
+    if (!it) { qwrClose(); return; }
+    modal.hidden = false;
+    const st = qwReviewPill(it);
+    $('qwr-handle').textContent = qwHandle(it.account || 'drliz');
+    $('qwr-pill').className = qwPillCls(st.code); $('qwr-pill').textContent = st.label;
+    const isReel = qIsReel(it);
+    stage.className = isReel ? 'is-9x16' : '';
+    const slides = Array.isArray(it.media && it.media.images) ? it.media.images : (Array.isArray(it.slides) ? it.slides : []);
+    const showEmpty = () => { stage.innerHTML = ''; stage.appendChild(qwEl('span', 'qw-noprev', 'No preview')); };
+    const src = qwReviewThumbSrc(it, wk.modalSlide);
+    if (src) {
+      const im = document.createElement('img'); im.alt = ''; im.addEventListener('error', showEmpty, { once: true }); im.src = src; stage.appendChild(im);
+    } else if (isReel && it.id) {
+      showEmpty();
+      const cached = qwBlobs.get(it.id);
+      const mountVid = (u) => { const v = document.createElement('video'); v.controls = true; v.muted = true; v.playsInline = true; v.src = u; stage.innerHTML = ''; stage.appendChild(v); };
+      if (cached && cached !== 'pending') mountVid(cached);
+      else fetch(workerBase() + '/api/reels/' + encodeURIComponent(it.id) + '/video', { headers: { Authorization: 'Bearer ' + workerToken() } })
+        .then(res => (res.ok ? res.blob() : null))
+        .then(bl => { if (!bl || !wk.modal || wk.modal.id !== it.id) return; const u = URL.createObjectURL(bl); qwBlobs.set(it.id, u); mountVid(u); })
+        .catch(() => {});
+    } else showEmpty();
+    if (!isReel && slides.length > 1) {
+      nav.hidden = false;
+      slides.forEach((_, idx) => {
+        const b = qwEl('button', '', String(idx + 1)); b.type = 'button';
+        if (idx === wk.modalSlide) b.setAttribute('aria-current', 'true');
+        b.addEventListener('click', () => { wk.modalSlide = idx; qwrRender(); });
+        nav.appendChild(b);
+      });
+    }
+    $('qwr-cap').textContent = String(it.caption || it.title || '');
+    $('qwr-meta').textContent = (isReel ? 'Reel' : (slides.length > 1 ? 'Carousel (' + slides.length + ' slides)' : 'Picture post')) + (it.feedBlocked ? ' · Trial only: ' + it.feedBlocked : '');
+    const reqBtn = qwEl('button', 'qwr-btn-req', 'Request changes'); reqBtn.type = 'button'; reqBtn.dataset.qwrAct = 'request'; reqBtn.disabled = wk.busy || offline;
+    reqBtn.addEventListener('click', () => { const box = $('qwr-change-box'); box.hidden = !box.hidden; if (!box.hidden) $('qwr-change-note').focus(); });
+    acts.appendChild(reqBtn);
+    if (isReel && !it.feedBlocked) {
+      const trBtn = qwEl('button', 'qwr-btn-sec', st.code === 'approved' && st.choice === 'trial' ? 'Approved (Trial)' : 'Trial'); trBtn.type = 'button'; trBtn.dataset.qwrAct = 'trial'; trBtn.disabled = wk.busy || offline;
+      trBtn.addEventListener('click', () => qwrDecide(it, 'trial'));
+      acts.appendChild(trBtn);
+    }
+    const primaryChoice = (isReel && it.feedBlocked) ? 'trial' : 'feed';
+    const appLabel = st.code === 'approved' ? st.label : (primaryChoice === 'trial' ? 'Approve (Trial)' : 'Approve');
+    const appBtn = qwEl('button', 'qwr-btn-app', appLabel); appBtn.type = 'button'; appBtn.dataset.qwrAct = 'approve'; appBtn.disabled = wk.busy || offline;
+    appBtn.addEventListener('click', () => qwrDecide(it, primaryChoice));
+    acts.appendChild(appBtn);
+    return;
+  }
+  const r = (wk.rows || []).find(x => x.rowId === m.rowId);
+  if (!r) { qwrClose(); return; }
+  modal.hidden = false;
+  const st = qwStatus(r);
+  const code = st === 'Stopping' ? 'edits' : st === 'Waiting' ? 'review' : st === 'Stopped' || st === 'On hold' ? 'hold' : 'scheduled';
+  $('qwr-handle').textContent = qwHandle(r.account);
+  $('qwr-pill').className = qwPillCls(code); $('qwr-pill').textContent = st || 'Scheduled';
+  const portrait = r.kind === 'reel' || r.kind === 'trial-reel' || r.kind === 'story' || r.kind === 'video' || r.kind === 'short';
+  stage.className = portrait ? 'is-9x16' : '';
+  const showEmpty = () => { stage.innerHTML = ''; stage.appendChild(qwEl('span', 'qw-noprev', 'No preview')); };
+  const thumb = typeof r.thumb === 'string' ? r.thumb.trim() : '';
+  if (thumb && /^(https?:\/\/|\/|data:image\/)/.test(thumb)) {
+    const im = document.createElement('img'); im.alt = ''; im.addEventListener('error', showEmpty, { once: true }); im.src = thumb.startsWith('/') ? workerBase() + thumb : thumb; stage.appendChild(im);
+  } else if (r.queueId && r.stop === 'orb-hold' && (r.kind === 'carousel' || r.kind === 'image')) {
+    const im = document.createElement('img'); im.alt = ''; im.addEventListener('error', showEmpty, { once: true }); im.src = workerBase() + '/img/' + encodeURIComponent(r.queueId) + '/1.png'; stage.appendChild(im);
+  } else showEmpty();
+  $('qwr-cap').textContent = String(r.text || r.line || '');
+  const pl = qwPlacement(r);
+  $('qwr-meta').textContent = (r.atKind === 'booked' ? '' : '~') + (r.at ? qwUk(r.at, { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + qwHm(r.at) : 'No time') + ' · ' + pl[0] + ' · ' + (r.stop === 'buffer-delete' ? 'Buffer posts this' : r.route || '');
+  if (r.stop === 'buffer-delete') {
+    const hBtn = qwEl('button', 'qwr-btn-req', offline ? 'You are offline' : st === 'Stopping' ? 'Stopping' : st === 'Stopped' ? 'Stopped' : 'Hold');
+    hBtn.type = 'button'; hBtn.disabled = wk.busy || offline || r.state === 'held' || st === 'Stopping';
+    hBtn.addEventListener('click', async () => { wk.sheet = r.rowId; await qwHold(); wk.sheet = ''; $('qw-sheet').hidden = true; qwrRender(); });
+    acts.appendChild(hBtn);
+  } else if (r.stop === 'orb-hold' && r.queueId) {
+    const oBtn = qwEl('button', 'qwr-btn-app', 'Open in queue'); oBtn.type = 'button';
+    oBtn.addEventListener('click', () => { qwrClose(); qwOpenCard(r); });
+    acts.appendChild(oBtn);
+  }
+}
+async function qwrDecide(it, choice, note) {
+  if (wk.busy) return;
+  wk.busy = true; qwrRender(); clearMsg($('qwr-msg'));
+  const body = { choice, by: 'lizzie (Orb)' }; if (note) body.note = note;
+  let res; try { res = await api('/api/queue/' + encodeURIComponent(it.id) + '/decide', 'POST', body); } catch (e) { res = { ok: false, status: 0, data: {} }; }
+  wk.busy = false;
+  if (!res.ok) {
+    const el = $('qwr-msg'); el.className = 'msg err'; el.textContent = 'Could not save: ' + (res.status ? failText(res) : 'no connection');
+    qwrRender(); return;
+  }
+  if (res.data && res.data.item) {
+    const idx = wk.review.findIndex(x => x.id === it.id);
+    if (idx >= 0) wk.review[idx] = qBust(res.data.item);
+  }
+  wk.reviewState[it.id] = choice === 'edit'
+    ? { code: 'edits', label: 'Changes requested', choice, note }
+    : { code: 'approved', label: choice === 'trial' ? 'Approved (Trial)' : 'Approved', choice };
+  $('qwr-change-box').hidden = true; $('qwr-change-note').value = '';
+  qwrRender(); qWeekRender(); qBadgeLoad();
+  qToast(choice === 'edit' ? 'Sent back for edits' : 'Approved', '');
+}
+$('qwr-close').addEventListener('click', qwrClose);
+$('qwr-modal').addEventListener('click', (e) => { if (e.target === $('qwr-modal')) qwrClose(); });
+$('qwr-change-cancel').addEventListener('click', () => { $('qwr-change-box').hidden = true; clearMsg($('qwr-msg')); });
+$('qwr-change-send').addEventListener('click', () => {
+  const m = wk.modal; if (!m || m.type !== 'review') return;
+  const it = (wk.review || []).find(x => x.id === m.id); if (!it) return;
+  const note = $('qwr-change-note').value.trim();
+  if (!note) { const el = $('qwr-msg'); el.className = 'msg err'; el.textContent = 'Write what should change first.'; return; }
+  qwrDecide(it, 'edit', note);
+});
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('qwr-modal').hidden) qwrClose(); });
 async function qwOpen(r) {
   if (r.stop === 'orb-hold' && r.queueId) return qwOpenCard(r); // a queue row: the existing card, with its own Hold
   wk.sheet = r.rowId; qwSheet();

@@ -26,13 +26,13 @@ function rebase() {
   const shift = Math.round((t - f) / DAY) * DAY;
   return FIXTURE.rows.map(r => ({ ...JSON.parse(JSON.stringify(r)), at: r.at ? new Date(Date.parse(r.at) + shift).toISOString() : null }));
 }
-let rows = [], asOfAgo = 2 * MIN, weekStatus = 200, weekDelay = 0; let calls = []; let queueItems = [], allItems = [];
+let rows = [], asOfAgo = 2 * MIN, weekStatus = 200, weekDelay = 0; let calls = []; let queueItems = [], allItems = [], reviewItems = [];
 const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAkAAAAQCAIAAABLKsIUAAAAE0lEQVR4nGOI8i7GhRhG5Qa9HADLt52B8Eh7owAAAABJRU5ErkJggg==', 'base64'); // 9x16 portrait PNG (76 bytes)
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS' };
 const worker = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
-  if (req.method === 'GET' && (/^\/img\/[\w.-]+\/1\.png$/.test(u.pathname) || u.pathname === '/thumb/reel.png')) {
+  if (req.method === 'GET' && (/^\/img\/[\w.-]+\/\d+\.png$/.test(u.pathname) || u.pathname === '/thumb/reel.png')) {
     res.writeHead(200, { ...cors, 'content-type': 'image/png', 'content-length': String(TINY_PNG.length) });
     return res.end(TINY_PNG);
   }
@@ -60,10 +60,17 @@ const worker = http.createServer((req, res) => {
       row.hold = { by: body.by, at: new Date().toISOString() }; // the Mac has not stopped it yet: state stays going until the next push
       return j(200, { ok: true, rowId: row.rowId, hold: row.hold });
     }
+    let dm = /^\/api\/queue\/([\w.-]+)\/decide$/.exec(u.pathname);
+    if (dm && req.method === 'POST') {
+      const it = reviewItems.find(x => x.id === dm[1]); if (!it) return j(404, { ok: false });
+      if (!body || !['trial', 'feed', 'edit', 'trash'].includes(body.choice)) return j(400, { ok: false, error: 'bad choice' });
+      it.qstate = body.choice === 'edit' ? 'needs_edits' : 'ready';
+      return j(200, { ok: true, item: it });
+    }
     if (u.pathname === '/api/queue') {
       const f = u.searchParams.get('filter') || 'needs_you';
-      const list = f === 'trial' ? queueItems : f === 'all' ? allItems : [];
-      return j(200, { ok: true, items: list, counts: { trial: list.length, needs_you: 0 } });
+      const list = f === 'trial' ? queueItems : f === 'all' ? allItems : f === 'to_decide' ? reviewItems : [];
+      return j(200, { ok: true, items: list, counts: { trial: queueItems.length, needs_you: reviewItems.length } });
     }
     j(404, { ok: false });
   });
@@ -81,7 +88,7 @@ await new Promise(r => site.listen(0, '127.0.0.1', r));
 const W = `http://127.0.0.1:${worker.address().port}`, S = `http://127.0.0.1:${site.address().port}/`;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const results = [];
-const check = async (name, fn) => { rows = rebase(); asOfAgo = 2 * MIN; weekStatus = 200; weekDelay = 0; calls = []; queueItems = []; allItems = []; if (process.env.VERBOSE) console.log('...', name.slice(0, 60)); try { await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 25s')), 25000))]); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ' :: ' + e.message.split('\n').slice(0, 6).join(' | ')]); } };
+const check = async (name, fn) => { rows = rebase(); asOfAgo = 2 * MIN; weekStatus = 200; weekDelay = 0; calls = []; queueItems = []; allItems = []; reviewItems = []; if (process.env.VERBOSE) console.log('...', name.slice(0, 60)); try { await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 25s')), 25000))]); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ' :: ' + e.message.split('\n').slice(0, 6).join(' | ')]); } };
 async function open(hash = '#queue-week', viewport = { width: 390, height: 844 }) {
   const ctx = await browser.newContext({ viewport });
   await ctx.route(u => !/^http:\/\/127\.0\.0\.1/.test(u.href), r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
@@ -489,6 +496,60 @@ await check('channel-agnostic Authorloom grid: TikTok reel with relative Worker 
   assert.ok(Math.abs(geom.r1.top - geom.r2.top) <= 2 && geom.r2.left > geom.r1.right - 1, 'two visual tiles pack 2-up side by side on desktop');
   assert.ok(geom.r3.width > geom.r1.width * 1.5, 'text-only Threads tile spans full day column width');
   await ctx.close();
+});
+await check('Unified Review Modal from Week For review tray: Approve posts /decide and flips card to Approved in place', async () => {
+  reviewItems = [
+    { id: 'rev-car', kind: 'carousel', account: 'drliz', title: 'Systems carousel', caption: 'Full caption for the systems carousel post.', slides: [{ n: 1 }, { n: 2 }], media: { images: ['/img/rev-car/1.png', '/img/rev-car/2.png'] }, qstate: 'needs_you', decidable: true },
+    { id: 'rev-reel', kind: 'reel', account: 'drliz', title: 'Trial reel', caption: 'Quiet reel caption', thumb: W + '/thumb/reel.png', qstate: 'needs_you', decidable: true, feedBlocked: 'trial-only' },
+  ];
+  const { page, ctx } = await open('#queue-week', { width: 1440, height: 900 });
+  assert.equal(await page.locator('#qw-review-tray .qw-rcard').count(), 2);
+  await page.locator('.qw-rcard[data-review-id="rev-car"]').click();
+  assert.equal(await page.locator('#qwr-modal').isVisible(), true);
+  assert.equal(await page.locator('#qwr-handle').textContent(), '@drlizlondon');
+  assert.equal(await page.locator('#qwr-cap').textContent(), 'Full caption for the systems carousel post.');
+  assert.equal(await page.locator('#qwr-slides-nav button').count(), 2);
+  await page.locator('[data-qwr-act="approve"]').click();
+  await page.waitForTimeout(250);
+  const d = calls.find(c => c.path === '/api/queue/rev-car/decide');
+  assert.ok(d && d.method === 'POST' && d.body.choice === 'feed' && d.body.by === 'lizzie (Orb)', JSON.stringify(d));
+  assert.equal(await page.locator('#qwr-pill').textContent(), 'Approved');
+  assert.equal(await page.locator('.qw-rcard[data-review-id="rev-car"]').getAttribute('data-rstate'), 'approved');
+  await ctx.close();
+});
+await check('3-column Instagram Grid view (desktop Table + Grid & mobile 3-col Grid) + Request changes modal with G1 blank-note guard', async () => {
+  reviewItems = [
+    { id: 'rev-1', kind: 'carousel', account: 'drliz', title: 'Post 1', caption: 'Caption one', slides: [{ n: 1 }], media: { images: ['/img/rev-1/1.png'] }, qstate: 'needs_you', decidable: true },
+    { id: 'rev-2', kind: 'reel', account: 'drliz', title: 'Post 2', caption: 'Caption two', thumb: W + '/thumb/reel.png', qstate: 'needs_you', decidable: true },
+    { id: 'rev-3', kind: 'image', account: 'drliz', title: 'Post 3', caption: 'Caption three', media: { images: ['/img/rev-3/1.png'] }, qstate: 'needs_you', decidable: true },
+  ];
+  const { page, ctx } = await open('#queue-week', { width: 1440, height: 900 });
+  await page.locator('[data-view="grid"]').click();
+  assert.equal(await page.locator('#qw-ig-grid .qwg-table').isVisible(), true);
+  const cells = await page.locator('.qwg-grid .qwg-cell').evaluateAll(els => els.slice(0, 3).map(e => e.getBoundingClientRect()));
+  assert.equal(cells.length, 3);
+  assert.ok(Math.abs(cells[0].top - cells[1].top) <= 2 && Math.abs(cells[1].top - cells[2].top) <= 2 && cells[2].left > cells[1].right - 1, '3-column Instagram grid on one row');
+  // Open post 2, test G1 blank note guard, then send real feedback
+  await page.locator('.qwg-cell[data-entry-id="rev-2"]').click();
+  await page.locator('[data-qwr-act="request"]').click();
+  assert.equal(await page.locator('#qwr-change-box').isVisible(), true);
+  await page.locator('#qwr-change-send').click();
+  assert.equal(calls.filter(c => /\/decide$/.test(c.path)).length, 0, 'G1: blank note must send nothing');
+  assert.match(await page.locator('#qwr-msg').textContent(), /Write what should change/);
+  await page.locator('#qwr-change-note').fill('Add the clinic hours on slide 2');
+  await page.locator('#qwr-change-send').click();
+  await page.waitForTimeout(250);
+  const d = calls.find(c => c.path === '/api/queue/rev-2/decide');
+  assert.ok(d && d.body.choice === 'edit' && d.body.note === 'Add the clinic hours on slide 2' && d.body.by === 'lizzie (Orb)', JSON.stringify(d));
+  assert.equal(await page.locator('.qwg-cell[data-entry-id="rev-2"]').getAttribute('data-rstate'), 'edits');
+  assert.equal(await page.locator('.qwg-table tr[data-entry-id="rev-2"]').getAttribute('data-rstate'), 'edits');
+  await ctx.close();
+  // Mobile 390px: 3-column grid with zero horizontal overflow
+  const m = await open('#queue-week', { width: 390, height: 844 });
+  await m.page.locator('[data-view="grid"]').click();
+  assert.equal(await m.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.getElementById('q-week').scrollWidth <= document.getElementById('q-week').clientWidth), true, 'no sideways scroll on 390px Grid view');
+  assert.equal(await m.page.locator('.qwg-cell').count() >= 3, true);
+  await m.ctx.close();
 });
 await browser.close(); worker.close(); site.close();
 for (const [s, n] of results) console.log(s, n);
