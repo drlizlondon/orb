@@ -551,6 +551,23 @@ await check('3-column Instagram Grid view (desktop Table + Grid & mobile 3-col G
   assert.equal(await m.page.locator('.qwg-cell').count() >= 3, true);
   await m.ctx.close();
 });
+await check('Light mode toggle switches theme, persists in localStorage, and passes WCAG AA >= 4.5:1 contrast', async () => {
+  const { page, ctx } = await open('#queue-week', { width: 1440, height: 900 });
+  assert.equal(await page.evaluate(() => document.body.classList.contains('q-week-light')), false);
+  await page.locator('[data-theme-toggle="1"]').click();
+  assert.equal(await page.evaluate(() => document.body.classList.contains('q-week-light') && localStorage.getItem('orb.weekTheme') === 'light'), true);
+  const report = await page.evaluate(() => {
+    const parse = (c) => { const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c || ''); return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null; };
+    const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
+    const bgOf = (el) => { for (let n = el; n; n = n.parentElement) { const p = parse(getComputedStyle(n).backgroundColor); if (p && p[3] >= 0.95) return p; } return [246, 245, 242, 1]; };
+    const sels = ['#q-week section h2', '#q-week section h2 small', '.qw-tile .t', '.qw-tile .b', '.qw-tile .pl', '.qw-tile .ln', '.qw-chip[aria-pressed="true"]', '.qw-chip[aria-pressed="false"]', '.qw-noprev', '.qw-none'];
+    return sels.map(sel => { const el = document.querySelector(sel); if (!el) return null; return { sel, ratio: Math.round(ratio(parse(getComputedStyle(el).color), bgOf(el)) * 100) / 100 }; }).filter(Boolean);
+  });
+  assert.ok(report.length >= 8);
+  for (const p of report) assert.ok(p.ratio >= 4.5, `Light mode ${p.sel} contrast ${p.ratio} < 4.5`);
+  await ctx.close();
+});
 await browser.close(); worker.close(); site.close();
 for (const [s, n] of results) console.log(s, n);
 console.log(`${results.filter(r => r[0] === 'PASS').length} passed, ${results.filter(r => r[0] === 'FAIL').length} failed`);

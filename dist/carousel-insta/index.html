@@ -393,12 +393,80 @@
   #qwr-slides-nav { display: flex; justify-content: center; gap: 6px; }
   #qwr-slides-nav button { min-width: 28px; min-height: 28px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18); background: #232631; color: #f3f1ee; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
   #qwr-slides-nav button[aria-current="true"] { background: #f0b6d5; color: #121318; border-color: #f0b6d5; }
+  .qw-theme-btn { min-height: 36px; padding: 4px 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.16); background: #1b1d24; color: #f3f1ee; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+  /* Light mode for Week, Grid and Review Modal (WCAG AA >= 4.5:1 across all text pairs) */
+  body.q-week-light { background: #f6f5f2; }
+  body.q-week-light #screen-queue.is-week { background: #f6f5f2; color: #181920; }
+  body.q-week-light #screen-queue.is-week #q-top { background: #ffffff; border-bottom-color: #e4e2dc; }
+  body.q-week-light #screen-queue.is-week .q-pillchip { background: #f6f5f2; border-color: #d8d5cd; color: #181920; }
+  body.q-week-light #screen-queue.is-week #q-menu { background: #ffffff; border-color: #d8d5cd; }
+  body.q-week-light #screen-queue.is-week #q-menu .q-chip { color: #181920; }
+  body.q-week-light #q-week { color: #181920; }
+  body.q-week-light #q-week h2, body.q-week-light #q-week h3 { color: #181920; }
+  body.q-week-light #q-week h2 small, body.q-week-light #q-week h3 small { color: #565b69; }
+  body.q-week-light .qw-banner { background: #ffffff; border-color: #d8d5cd; color: #181920; }
+  body.q-week-light .qw-views { background: #eae8e2; border-color: #d8d5cd; }
+  body.q-week-light .qw-views button { color: #4a4f5c; }
+  body.q-week-light .qw-views button[aria-selected="true"] { background: #9e2c6c; color: #ffffff; }
+  body.q-week-light .qw-theme-btn { background: #ffffff; color: #181920; border-color: #d8d5cd; }
+  body.q-week-light .qw-nav button { background: #ffffff; color: #181920; border-color: #9e2c6c; }
+  body.q-week-light .qw-nav .lbl { color: #181920; }
+  body.q-week-light .qw-nav .lbl small { color: #565b69; }
+  body.q-week-light .qw-chip { background: #ffffff; color: #181920; border-color: #c9b2be; }
+  body.q-week-light .qw-chip[aria-pressed="true"] { background: #9e2c6c; color: #ffffff; border-color: #9e2c6c; }
+  body.q-week-light .qw-grid section[data-day] { background: #ffffff; border-color: #e4e2dc; }
+  body.q-week-light .qw-tile { background: #ffffff; color: #181920; border-color: #e4e2dc; }
+  body.q-week-light .qw-tile.qw-text { background: #f9f8f5; border-color: #e4e2dc; }
+  body.q-week-light .qw-media { background: #efede8; border-color: #e4e2dc; }
+  body.q-week-light .qw-noprev { color: #565b69; }
+  body.q-week-light .qw-tile .t, body.q-week-light .qw-tile .ln, body.q-week-light .qw-tile .pl b { color: #181920; }
+  body.q-week-light .qw-tile .b, body.q-week-light .qw-tile .st, body.q-week-light .qw-rcard .b { color: #9e2c6c; }
+  body.q-week-light .qw-tile .pl, body.q-week-light .qw-none { color: #565b69; }
+  body.q-week-light .qw-grid .qw-tile.qw-visual .t { background: #181920; color: #ffffff; border-color: rgba(255,255,255,0.25); }
+  body.q-week-light .qw-ng li { color: #4a4f5c; border-left-color: #9e2c6c; }
+  body.q-week-light .qw-ng li b { color: #181920; }
+  body.q-week-light .qw-pill.is-review, body.q-week-light .qwg-cell .qwg-tag.is-review { background: #fef4d6; color: #7a5200; border-color: #ecd28a; }
+  body.q-week-light .qw-pill.is-approved, body.q-week-light .qwg-cell .qwg-tag.is-approved { background: #dff6e8; color: #146338; border-color: #a6dfc0; }
+  body.q-week-light .qw-pill.is-scheduled, body.q-week-light .qwg-cell .qwg-tag.is-scheduled { background: #e2eefc; color: #1a4d8f; border-color: #b4d0f5; }
+  body.q-week-light .qw-pill.is-edits, body.q-week-light .qwg-cell .qwg-tag.is-edits { background: #fce6f0; color: #921f56; border-color: #ebb7cf; }
+  body.q-week-light .qw-pill.is-hold { background: #eceef2; color: #4a4f5c; border-color: #d5d8e0; }
+  body.q-week-light .qw-rcard { background: #ffffff; color: #181920; border-color: #e8cf86; }
+  body.q-week-light .qw-rcard[data-rstate="approved"] { background: #eefaf2; border-color: #93d6b0; }
+  body.q-week-light .qw-rcard[data-rstate="edits"] { border-color: #e4a1c0; }
+  body.q-week-light .qw-rcard .ln { color: #181920; }
+  body.q-week-light .qwg-handle { color: #181920; }
+  body.q-week-light .qwg-handle small { color: #565b69; }
+  body.q-week-light .qwg-table-box, body.q-week-light .qwg-phone { background: #ffffff; border-color: #e4e2dc; }
+  body.q-week-light .qwg-table th { background: #f9f8f5; color: #565b69; border-bottom-color: #e4e2dc; }
+  body.q-week-light .qwg-table td { color: #181920; border-bottom-color: #efede8; }
+  body.q-week-light .qwg-table .cap { color: #4a4f5c; }
+  body.q-week-light .qwg-table tr:hover td { background: #faf9f6; }
+  body.q-week-light .qwg-table tr[data-rstate="approved"] td { background: #eefaf2; }
+  body.q-week-light .qwg-cell { background: #efede8; border-color: #e4e2dc; color: #565b69; }
+  body.q-week-light #qw-sheet { background: #f6f5f2; color: #181920; }
+  body.q-week-light #qw-sheet p { color: #181920; }
+  body.q-week-light #qw-sheet .dim, body.q-week-light #qw-sheet .q-bar button { color: #565b69; }
+  body.q-week-light #qwr-modal { background: rgba(24,25,32,0.45); }
+  body.q-week-light #qwr-card { background: #ffffff; color: #181920; border-color: #e4e2dc; box-shadow: 0 18px 48px rgba(24,25,32,0.18); }
+  body.q-week-light .qwr-who b, body.q-week-light .qwr-cap, body.q-week-light #qwr-change-box label { color: #181920; }
+  body.q-week-light .qwr-meta { color: #565b69; }
+  body.q-week-light .qwr-close, body.q-week-light .qwr-btn-req { background: #f6f5f2; color: #181920; border-color: #d8d5cd; }
+  body.q-week-light .qwr-btn-app { background: #9e2c6c; color: #ffffff; }
+  body.q-week-light .qwr-btn-sec { background: #ffffff; color: #9e2c6c; border-color: #9e2c6c; }
+  body.q-week-light #qwr-stage { background: #f6f5f2; border-color: #e4e2dc; }
+  body.q-week-light #qwr-change-box { background: #f9f8f5; border-color: #e4e2dc; }
+  body.q-week-light #qwr-change-note { background: #ffffff; color: #181920; border-color: #d8d5cd; }
+  body.q-week-light #qwr-slides-nav button { background: #f6f5f2; color: #181920; border-color: #d8d5cd; }
+  body.q-week-light #qwr-slides-nav button[aria-current="true"] { background: #9e2c6c; color: #ffffff; border-color: #9e2c6c; }
   #q-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; text-align: center; font-size: 16px; font-weight: 700; }
   #q-empty button { margin-top: 12px; }
   #q-toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 16px; background: #3a1150; border: 1px solid rgba(250,241,226,0.12); box-shadow: 0 10px 30px rgba(0,0,0,0.45); white-space: nowrap; }
   #q-toast .c { width: 36px; height: 36px; border-radius: 18px; background: #f29bd0; color: #3a1150; display: flex; align-items: center; justify-content: center; }
   #q-toast b { display: block; font-size: 15px; font-weight: 700; }
   #q-toast span { font-size: 13px; opacity: 0.7; }
+  body.q-week-light #q-toast { background: #181920; color: #ffffff; border-color: rgba(24,25,32,0.18); box-shadow: 0 10px 28px rgba(24,25,32,0.22); }
+  body.q-week-light #q-toast .c { background: #9e2c6c; color: #ffffff; }
+  body.q-week-light #q-toast span { color: rgba(255,255,255,0.82); opacity: 1; }
   #q-sheet { position: fixed; inset: 0; z-index: 80; background: #1f1026; }
   #q-sheet-in { height: 100%; max-width: 520px; margin: 0 auto; overflow-y: auto; position: relative; }
   .q-bar { position: relative; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; }
@@ -918,7 +986,7 @@ function readListScroll() {
 function show(name, o) {
   ['ready', 'trial', 'reel', 'review', 'edit', 'queue'].forEach(n => { $('screen-' + n).hidden = n !== name; });
   document.body.classList.toggle('q-on', name === 'queue');
-  if (name !== 'queue') { document.body.classList.remove('q-week-on'); $('screen-queue').classList.remove('is-week'); qwRelease(); }
+  if (name !== 'queue') { document.body.classList.remove('q-week-on', 'q-week-light'); $('screen-queue').classList.remove('is-week'); qwRelease(); }
   current = name; clearMsg(msgFor(name));
   document.body.classList.toggle('has-bar', name !== 'ready' && name !== 'trial' && name !== 'queue');
   if (name !== 'reel') releaseReelVideo();
@@ -2238,6 +2306,7 @@ function qRender(keepIdx) {
   const isWk = q.filter === 'week';
   $('q-week').hidden = !isWk;
   document.body.classList.toggle('q-week-on', isWk);
+  document.body.classList.toggle('q-week-light', isWk && wk.theme === 'light');
   $('screen-queue').classList.toggle('is-week', isWk);
   if (isWk) { qRelease(); host.innerHTML = ''; host.hidden = true; $('q-rail').innerHTML = ''; $('q-empty').hidden = true; $('q-pill').innerHTML = ''; qWeekRender(); return; }
   qwRelease();
@@ -2320,7 +2389,7 @@ const QW_HANDLE = { drliz: '@drlizlondon', rsa: '@rainbowshapeart', 'little-luxu
 const QW_CHAN = { instagram: 'Instagram', threads: 'Threads', tiktok: 'TikTok', facebook: 'Facebook', youtube: 'YouTube', linkedin: 'LinkedIn', pinterest: 'Pinterest', bluesky: 'Bluesky', x: 'X' };
 const QW_VISUAL = { reel: 1, 'trial-reel': 1, story: 1, carousel: 1, image: 1, video: 1, short: 1 };
 const qwIsVisual = r => (r.kind === 'text' ? false : (!!QW_VISUAL[r.kind] || (r.channel !== 'threads' && r.channel !== 'x' && r.channel !== 'bluesky')));
-let wk = { rows: null, asOf: null, failed: false, cachedAt: '', dest: '', offset: 0, sheet: '', busy: false, view: 'week', gridAcct: '', review: [], reviewState: {}, modal: null, modalSlide: 0 };
+let wk = { rows: null, asOf: null, failed: false, cachedAt: '', dest: '', offset: 0, sheet: '', busy: false, view: 'week', gridAcct: '', review: [], reviewState: {}, modal: null, modalSlide: 0, theme: lsGet('orb.weekTheme') === 'light' ? 'light' : 'dark' };
 const qwUk = (iso, o) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'Europe/London' }, o)).format(new Date(iso));
 const qwHm = iso => qwUk(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const qwDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date(ms));
@@ -2518,6 +2587,15 @@ function qWeekRender() {
     if (wk.offset >= -1 && wk.offset <= 1) lbl.appendChild(qwEl('small', '', qwRange(base, wk.offset)));
     nav.appendChild(nb('\u2039', 'Previous week', -1)); nav.appendChild(lbl); nav.appendChild(nb('\u203a', 'Next week', 1)); topbar.appendChild(nav);
   }
+  const tBtn = qwEl('button', 'qw-theme-btn', wk.theme === 'light' ? 'Dark mode' : 'Light mode');
+  tBtn.type = 'button'; tBtn.dataset.themeToggle = '1'; tBtn.setAttribute('aria-pressed', String(wk.theme === 'light'));
+  tBtn.addEventListener('click', () => {
+    wk.theme = wk.theme === 'light' ? 'dark' : 'light';
+    lsSet('orb.weekTheme', wk.theme);
+    document.body.classList.toggle('q-week-light', wk.theme === 'light');
+    qWeekRender();
+  });
+  topbar.appendChild(tBtn);
   head.appendChild(topbar);
   if (wk.view === 'grid') {
     host.appendChild(head);
