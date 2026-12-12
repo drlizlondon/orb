@@ -2389,7 +2389,7 @@ const QW_HANDLE = { drliz: '@drlizlondon', rsa: '@rainbowshapeart', 'little-luxu
 const QW_CHAN = { instagram: 'Instagram', threads: 'Threads', tiktok: 'TikTok', facebook: 'Facebook', youtube: 'YouTube', linkedin: 'LinkedIn', pinterest: 'Pinterest', bluesky: 'Bluesky', x: 'X' };
 const QW_VISUAL = { reel: 1, 'trial-reel': 1, story: 1, carousel: 1, image: 1, video: 1, short: 1 };
 const qwIsVisual = r => (r.kind === 'text' ? false : (!!QW_VISUAL[r.kind] || (r.channel !== 'threads' && r.channel !== 'x' && r.channel !== 'bluesky')));
-let wk = { rows: null, asOf: null, failed: false, cachedAt: '', dest: '', offset: 0, sheet: '', busy: false, view: 'week', gridAcct: '', review: [], reviewState: {}, modal: null, modalSlide: 0, theme: lsGet('orb.weekTheme') === 'light' ? 'light' : 'dark' };
+let wk = { rows: null, asOf: null, failed: false, cachedAt: '', dest: '', offset: 0, sheet: '', busy: false, view: 'week', gridAcct: '', review: [], reviewState: {}, modal: null, modalSlide: 0, theme: lsGet('orb.weekTheme') === 'dark' ? 'dark' : 'light' };
 const qwUk = (iso, o) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'Europe/London' }, o)).format(new Date(iso));
 const qwHm = iso => qwUk(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const qwDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date(ms));
