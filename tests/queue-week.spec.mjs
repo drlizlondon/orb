@@ -466,6 +466,30 @@ await check('SOC-110d Amendment 1 B2 & B3: Instagram shows real lazy-loaded medi
   assert.equal(info.noneText, 'No preview'); assert.equal(info.noneImgs, 0);
   await ctx.close();
 });
+await check('channel-agnostic Authorloom grid: TikTok reel with relative Worker /thumb/ renders portrait media and packs 2-up on desktop', async () => {
+  const day = dayKey(Date.now() + 2 * DAY);
+  const at1 = day + 'T10:00:00.000Z', at2 = day + 'T11:00:00.000Z';
+  rows = [
+    { id: 'tt-1', rowId: 'drliz.tiktok.tt-1', account: 'drliz', channel: 'tiktok', kind: 'reel', at: at1, atKind: 'planned', route: 'tiktok-api', state: 'going', why: '', line: 'TikTok video one', stop: 'none', queueId: null, thumb: '/thumb/reel.png' },
+    { id: 'ig-2', rowId: 'drliz.instagram.ig-2', account: 'drliz', channel: 'instagram', kind: 'reel', at: at2, atKind: 'booked', route: 'ig-api', state: 'going', why: '', line: 'Insta video two', stop: 'none', queueId: null, thumb: W + '/thumb/reel.png' },
+    { id: 'th-3', rowId: 'drliz.threads.th-3', account: 'drliz', channel: 'threads', kind: 'text', at: day + 'T12:00:00.000Z', atKind: 'booked', route: 'threads-api', state: 'going', why: '', line: 'Threads words only', stop: 'none', queueId: null, thumb: null }
+  ];
+  const { page, ctx } = await open('#queue-week', { width: 1440, height: 900 });
+  await page.waitForFunction(() => {
+    const a = document.querySelector('.qw-tile[data-row="drliz.tiktok.tt-1"] img.qw-img');
+    return a && a.complete && a.naturalWidth > 0;
+  }, null, { timeout: 5000 });
+  const geom = await page.evaluate(() => {
+    const r1 = document.querySelector('.qw-tile[data-row="drliz.tiktok.tt-1"]').getBoundingClientRect();
+    const r2 = document.querySelector('.qw-tile[data-row="drliz.instagram.ig-2"]').getBoundingClientRect();
+    const r3 = document.querySelector('.qw-tile[data-row="drliz.threads.th-3"]').getBoundingClientRect();
+    return { r1, r2, r3, ttVisual: document.querySelector('.qw-tile[data-row="drliz.tiktok.tt-1"]').classList.contains('qw-visual') };
+  });
+  assert.equal(geom.ttVisual, true, 'TikTok reel renders as a visual media tile');
+  assert.ok(Math.abs(geom.r1.top - geom.r2.top) <= 2 && geom.r2.left > geom.r1.right - 1, 'two visual tiles pack 2-up side by side on desktop');
+  assert.ok(geom.r3.width > geom.r1.width * 1.5, 'text-only Threads tile spans full day column width');
+  await ctx.close();
+});
 await browser.close(); worker.close(); site.close();
 for (const [s, n] of results) console.log(s, n);
 console.log(`${results.filter(r => r[0] === 'PASS').length} passed, ${results.filter(r => r[0] === 'FAIL').length} failed`);

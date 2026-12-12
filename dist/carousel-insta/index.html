@@ -262,10 +262,10 @@
   .qw-grid { display: block; max-width: 1560px; margin: 0 auto; }
   .qw-strip { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 4px; }
   .qw-tile { width: 100%; box-sizing: border-box; min-width: 0; text-align: left; color: #f3f1ee; font: inherit; background: #232631; border: 1px solid rgba(255,255,255,0.10); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
-  .qw-tile.qw-threads { padding: 8px 10px; background: #1e212a; border-color: rgba(255,255,255,0.12); }
-  .qw-tile.qw-insta { padding: 8px; display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .qw-tile.qw-text { padding: 8px 10px; background: #1e212a; border-color: rgba(255,255,255,0.12); }
+  .qw-tile.qw-visual { padding: 8px; display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; align-items: start; }
   .qw-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .qw-tile.qw-threads .qw-body { gap: 3px; }
+  .qw-tile.qw-text .qw-body { gap: 3px; }
   .qw-media { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: #14161c; border: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; }
   .qw-media.qw-9x16 { aspect-ratio: 9 / 16; }
   .qw-media.qw-4x5 { aspect-ratio: 4 / 5; }
@@ -277,7 +277,7 @@
   .qw-tile .pl { font-size: 12px; line-height: 16px; color: #b8bcc8; margin: 0; }
   .qw-tile .pl b { color: #f3f1ee; }
   .qw-tile .ln { font-size: 13px; line-height: 18px; color: #f3f1ee; margin: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .qw-tile.qw-threads .ln { -webkit-line-clamp: 2; line-clamp: 2; }
+  .qw-tile.qw-text .ln { -webkit-line-clamp: 2; line-clamp: 2; }
   .qw-tile .st { font-size: 12px; font-weight: 700; color: #f0b6d5; }
   .qw-none { margin: 0 16px; font-size: 13px; color: #b8bcc8; }
   #qw-notgoing { max-width: 1560px; margin: 16px auto 0; }
@@ -297,15 +297,24 @@
   @media (min-width: 1024px) {
     .qw-nav { max-width: 520px; margin: 0 auto; }
     .qw-chips { justify-content: center; }
-    .qw-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; padding: 12px 16px 0; align-items: start; }
-    .qw-grid section[data-day] { background: #171920; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 10px; min-width: 0; box-sizing: border-box; }
+    .qw-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; padding: 12px 14px 0; align-items: start; }
+    .qw-grid section[data-day] { background: #171920; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 8px; min-width: 0; box-sizing: border-box; }
     .qw-grid section[data-day] h2 { margin: 0 0 8px; font-size: 14px; flex-direction: column; align-items: flex-start; gap: 2px; }
-    .qw-grid .qw-strip { padding: 0; gap: 8px; }
+    .qw-grid .qw-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0; align-items: start; }
     .qw-grid .qw-none { margin: 4px 0 0; }
-    .qw-grid .qw-tile.qw-insta { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
-    .qw-grid .qw-tile .t { font-size: 14px; }
-    .qw-grid .qw-tile .b { font-size: 11px; }
-    .qw-grid .qw-tile .ln { font-size: 12px; line-height: 16px; }
+    .qw-grid .qw-tile.qw-text { grid-column: 1 / -1; padding: 7px 9px; }
+    .qw-grid .qw-tile.qw-text .t { font-size: 13px; }
+    .qw-grid .qw-tile.qw-text .b { font-size: 11px; }
+    .qw-grid .qw-tile.qw-text .ln { font-size: 12px; line-height: 16px; }
+    .qw-grid .qw-tile.qw-visual { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 5px; border-radius: 12px; overflow: hidden; }
+    .qw-grid .qw-tile.qw-visual .qw-media { border-radius: 8px; }
+    .qw-grid .qw-tile.qw-visual .t { position: absolute; top: 9px; left: 9px; z-index: 2; background: #121318; color: #f3f1ee; border: 1px solid rgba(255,255,255,0.18); border-radius: 6px; padding: 1px 5px; font-size: 11px; line-height: 15px; }
+    .qw-grid .qw-tile.qw-visual .qw-body { gap: 2px; padding: 0 2px 2px; width: 100%; box-sizing: border-box; overflow: hidden; }
+    .qw-grid .qw-tile.qw-visual .hd { gap: 0; min-width: 0; max-width: 100%; overflow: hidden; flex-wrap: nowrap; }
+    .qw-grid .qw-tile.qw-visual .b { display: block; font-size: 10px; line-height: 13px; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qw-grid .qw-tile.qw-visual .pl { font-size: 10px; line-height: 13px; }
+    .qw-grid .qw-tile.qw-visual .ln { font-size: 11px; line-height: 14px; -webkit-line-clamp: 1; line-clamp: 1; }
+    .qw-grid .qw-tile.qw-visual .st { font-size: 10px; line-height: 13px; }
   }
   #q-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; text-align: center; font-size: 16px; font-weight: 700; }
   #q-empty button { margin-top: 12px; }
@@ -2208,7 +2217,9 @@ async function qBadgeLoad() {
 // What is going out, by day, from the Worker's week (GET /api/queue/week, pushed by the Mac). Reads only; Hold on a Buffer row is the week hold,
 // Hold on a queue row is the queue's own. "Stopped" is shown only when the week says the row is held; until then it says "Stopping".
 const QW_ACCT = { drliz: 'Dr Liz', rsa: 'RainbowShapeArt', 'little-luxury': 'The Little Luxury' };
-const QW_CHAN = { instagram: 'Instagram', threads: 'Threads', tiktok: 'TikTok', facebook: 'Facebook' };
+const QW_CHAN = { instagram: 'Instagram', threads: 'Threads', tiktok: 'TikTok', facebook: 'Facebook', youtube: 'YouTube', linkedin: 'LinkedIn', pinterest: 'Pinterest', bluesky: 'Bluesky', x: 'X' };
+const QW_VISUAL = { reel: 1, 'trial-reel': 1, story: 1, carousel: 1, image: 1, video: 1, short: 1 };
+const qwIsVisual = r => (r.kind === 'text' ? false : (!!QW_VISUAL[r.kind] || (r.channel !== 'threads' && r.channel !== 'x' && r.channel !== 'bluesky')));
 let wk = { rows: null, asOf: null, failed: false, cachedAt: '', dest: '', offset: 0, sheet: '', busy: false };
 const qwUk = (iso, o) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'Europe/London' }, o)).format(new Date(iso));
 const qwHm = iso => qwUk(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -2265,7 +2276,7 @@ function qwRelease() {
   qwBlobs.clear();
 }
 function qwMediaBox(r) {
-  const portrait = r.kind === 'reel' || r.kind === 'trial-reel' || r.kind === 'story';
+  const portrait = r.kind === 'reel' || r.kind === 'trial-reel' || r.kind === 'story' || r.kind === 'video' || r.kind === 'short';
   const box = qwEl('div', 'qw-media ' + (portrait ? 'qw-9x16' : 'qw-4x5'));
   const showEmpty = () => { box.innerHTML = ''; box.appendChild(qwEl('span', 'qw-noprev', 'No preview')); };
   const setImg = (src) => {
@@ -2274,7 +2285,7 @@ function qwMediaBox(r) {
     im.src = src; box.appendChild(im);
   };
   const thumb = typeof r.thumb === 'string' ? r.thumb.trim() : '';
-  if (thumb && (/^(https?:\/\/|\/|data:image\/)/.test(thumb))) { setImg(thumb); return box; }
+  if (thumb && (/^(https?:\/\/|\/|data:image\/)/.test(thumb))) { setImg(thumb.startsWith('/') ? workerBase() + thumb : thumb); return box; }
   if (r.queueId && r.stop === 'orb-hold') {
     if (r.kind === 'carousel' || r.kind === 'image') { setImg(workerBase() + '/img/' + encodeURIComponent(r.queueId) + '/1.png'); return box; }
     if (r.kind === 'reel' || r.kind === 'trial-reel') {
@@ -2317,10 +2328,10 @@ function qwObserveVideos(root) {
 }
 function qwEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function qwTile(r) {
-  const isTh = r.channel === 'threads', isIg = r.channel === 'instagram';
-  const b = qwEl('button', 'qw-tile' + (isTh ? ' qw-threads' : isIg ? ' qw-insta' : '')); b.type = 'button'; b.dataset.row = r.rowId; b.dataset.state = qwStatus(r) || r.state; b.dataset.channel = r.channel || '';
+  const visual = qwIsVisual(r);
+  const b = qwEl('button', 'qw-tile ' + (visual ? 'qw-visual qw-insta' : 'qw-text qw-threads')); b.type = 'button'; b.dataset.row = r.rowId; b.dataset.state = qwStatus(r) || r.state; b.dataset.channel = r.channel || '';
   const pl = qwPlacement(r);
-  if (isIg) b.appendChild(qwMediaBox(r));
+  if (visual) b.appendChild(qwMediaBox(r));
   const body = qwEl('div', 'qw-body');
   const hd = qwEl('div', 'hd'); hd.appendChild(qwEl('span', 't', (r.atKind === 'booked' ? '' : '~') + qwHm(r.at)));
   hd.appendChild(qwEl('span', 'b', qwBadge(r))); body.appendChild(hd);
