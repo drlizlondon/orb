@@ -33,6 +33,7 @@ const SEED_ICONS = {
   nl: 'https://drlizlondon.github.io/orb/newsletter/icon.svg',
   ideas: 'https://drlizlondon.github.io/orb/ideas/icon.svg',
   words: 'https://drlizlondon.github.io/orb/words/icon.svg',
+  factory: 'https://drlizlondon.github.io/orb/factory/icon.svg',
 };
 
 export function seedTools(now = Date.now()) {

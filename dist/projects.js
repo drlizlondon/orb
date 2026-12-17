@@ -9,4 +9,5 @@ export const projects = [
  {id:'nl',title:'Newsletter',url:'https://drlizlondon.github.io/orb/newsletter/',description:'The Innovator\'s Circle list: see this week\'s items, take one out with a tap, add from a newsletter you read, and jot your own thoughts.',category:'Content & newsletters',color:'#9fe0c4',position:[-3.0,0.3,-5.8]},
  {id:'ideas',title:'Ideas',url:'https://drlizlondon.github.io/orb/ideas/',description:'Your content ideas in one place: see them newest first, add a new one from your phone with your own angle, and mark each as drafting, used or dropped.',category:'Content & ideas',color:'#f2c879',position:[-7.0,0.2,-2.9]},
  {id:'words',title:'Words',url:'https://drlizlondon.github.io/orb/words/',description:'The words for each reel, before any filming: read the on-video lines and caption, approve them or edit and save, from your phone.',category:'Content & reels',color:'#f2a6a0',position:[-3.45,0.3,4.02]},
+ {id:'factory',title:'Factory',url:'https://drlizlondon.github.io/orb/factory/',description:'What the content system made, posted and is waiting on.',category:'Content & reels',color:'#f29bd0',position:[-6.2,0.25,-0.9]},
 ];

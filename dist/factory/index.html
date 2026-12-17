@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3a1150">
+<title>Factory</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;background:#3a1150;color:#faf1e2;padding:16px;line-height:1.4;max-width:560px;margin:0 auto}
+h1{font-size:24px;font-weight:800;margin:4px 0 4px}
+.hint{font-size:13px;opacity:.8;margin-bottom:12px}
+.old{background:rgba(238,63,154,.28);border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px;margin-bottom:12px}
+.top{background:#faf1e2;color:#3a1150;border-radius:14px;padding:12px 14px;font-weight:800;font-size:16px;margin-bottom:10px}
+.top small{display:block;font-weight:600;font-size:13px;margin-top:2px}
+.you{background:#f29bd0;color:#3a1150;border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.you b{font-size:16px}.you ul{list-style:none}
+.you li{font-size:15px;font-weight:600;margin-top:2px}
+.you li a,.you li span{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;color:#3a1150;text-decoration:none}
+.you li a{border-top:1px solid rgba(58,17,80,.25)}
+.open{font-size:13px;font-weight:800;text-decoration:underline;white-space:nowrap}
+.lane{border:2px solid #f9c9e6;border-radius:14px;padding:12px;margin-bottom:14px;background:rgba(250,241,226,.08)}
+.lane h2{font-size:18px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline}
+.lane h2 span{font-size:13px;font-weight:700;color:#f9c9e6}
+.st{display:grid;grid-template-columns:1fr 44px;gap:2px 8px;padding:8px 0;border-top:1px solid rgba(249,201,230,.3);margin-top:8px;color:inherit;text-decoration:none}
+a.st{min-height:44px}
+.st .n{font-size:15px;font-weight:700}.st .c{font-size:20px;font-weight:800;text-align:right}
+.st .w{font-size:13px;opacity:.85;grid-column:1/3}
+.st .o{grid-column:1/3;text-align:right;color:#f9c9e6}
+.st.stuck{background:rgba(238,63,154,.28);margin:8px -12px 0;padding:8px 12px;border-top:none;border-radius:8px}
+.st.stuck .w{opacity:1;font-weight:700}
+.msg{font-size:15px;margin:10px 0}
+button,.btn{font:inherit;font-size:15px;font-weight:700;background:#f29bd0;color:#3a1150;border:none;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+.linkbtn{background:none;color:#f9c9e6;text-decoration:underline;padding:6px 0;font-weight:600}
+#conn{border:2px solid #f9c9e6;border-radius:14px;padding:12px;margin:10px 0}
+#conn label{display:block;font-size:14px;margin-top:6px}
+#conn input{width:100%;font:inherit;font-size:16px;padding:8px;border:1px solid #999;border-radius:6px;background:#fff;color:#222;margin:3px 0}
+</style></head><body>
+<div id="app"></div>
+<div id="conn" hidden>
+  <label for="set-base">Worker address</label>
+  <input type="text" id="set-base" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label for="set-token">Access code</label>
+  <input type="password" id="set-token" autocomplete="off" placeholder="Paste it again only if it is wrong or missing">
+  <button type="button" id="set-save">Save</button> <span id="set-state"></span>
+</div>
+<p><button class="linkbtn" id="open-settings" type="button">Settings</button></p>
+
+<script>
+'use strict';
+const LS_BASE = 'orb_worker_base';     // the same keys the Instagram, Words and Ideas pages use, so one saved connection serves all
+const LS_TOKEN = 'orb_approve_token';
+const DEFAULT_BASE = 'https://drliz-draft-approval.drlizlondon.workers.dev'; // not a secret; a saved address overrides it
+const OLD_AFTER_MS = 6 * 3600 * 1000;
+const OWN_HOST = 'drlizlondon.github.io';
+const DASH = '—';
+
+// ---------- drawing: pure. The record comes over the network, so every string is text, never markup ----------
+function londonWhen(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const p = {};
+  for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d)) p[x.type] = x.value;
+  return p.day + ' ' + p.month + ', ' + p.hour + ':' + p.minute;
+}
+const node = (tag, cls, text, children) => ({ tag, cls: cls || '', text: text == null ? '' : String(text), href: '', newTab: false, children: children || [] });
+function linkable(n, link) {
+  if (typeof link !== 'string' || !/^https:\/\//i.test(link)) return false;
+  let host = '';
+  try { host = new URL(link).hostname; } catch (e) { return false; }
+  n.tag = 'a'; n.href = link; n.newTab = host !== OWN_HOST;
+  return true;
+}
+function rowNode(r) {
+  const row = node('div', 'st' + (r.stuck ? ' stuck' : ''), '', [
+    node('div', 'n', r.label),
+    node('div', 'c', typeof r.count === 'number' ? r.count : DASH),
+    node('div', 'w', r.line),
+  ]);
+  if (linkable(row, r.link)) { row.cls += ' link'; row.children.push(node('div', 'o', '', [node('span', 'open', 'Open')])); }
+  return row;
+}
+function buildTree(f, now) {
+  const out = [node('h1', '', 'Factory')];
+  if (!f || typeof f !== 'object') { out.push(node('div', 'msg', 'No numbers yet.')); return out; }
+  const read = new Date(f.readAt).getTime();
+  if (!isNaN(read)) {
+    if ((now == null ? Date.now() : now) - read > OLD_AFTER_MS) out.push(node('div', 'old', 'These numbers are old (read ' + londonWhen(f.readAt) + ').'));
+    out.push(node('div', 'hint', 'Read ' + londonWhen(f.readAt) + '.'));
+  }
+  if (f.top) out.push(node('div', 'top', f.top.line, f.top.sub ? [node('small', '', f.top.sub)] : []));
+  const items = (Array.isArray(f.forYou) ? f.forYou : []).map(y => {
+    const li = node('li', '', '');
+    if (linkable(li, y.link)) { li.tag = 'li'; li.href = ''; const a = node('a', '', y.text, [node('span', 'open', 'Open')]); linkable(a, y.link); li.children.push(a); }
+    else li.children.push(node('span', '', y.text));
+    return li;
+  });
+  out.push(node('div', 'you', '', [node('b', '', 'Waiting for you')].concat(items.length ? [node('ul', '', '', items)] : [node('div', '', 'Nothing is waiting for you.')])));
+  for (const lane of (Array.isArray(f.lanes) ? f.lanes : []))
+    out.push(node('div', 'lane', '', [node('h2', '', lane.title, lane.note ? [node('span', '', lane.note)] : [])].concat((lane.rows || []).map(rowNode))));
+  return out;
+}
+function toDom(doc, n) {
+  const el = doc.createElement(n.tag);
+  if (n.cls) el.setAttribute('class', n.cls);
+  if (n.href) { el.setAttribute('href', n.href); if (n.newTab) { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener'); } }
+  if (n.text) el.appendChild(doc.createTextNode(n.text));
+  for (const c of n.children) el.appendChild(toDom(doc, c));
+  return el;
+}
+
+// ---------- connection and loading ----------
+function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function workerBase() { const raw = lsGet(LS_BASE).trim(); if (!raw) return DEFAULT_BASE; try { return new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw).origin; } catch (e) { return raw.replace(/\/+$/, ''); } }
+function workerToken() { return lsGet(LS_TOKEN).trim(); }
+function connected() { return !!(workerBase() && workerToken()); }
+
+const $ = id => document.getElementById(id);
+function draw(tree) { const app = $('app'); while (app.firstChild) app.removeChild(app.firstChild); for (const n of tree) app.appendChild(toDom(document, n)); }
+function drawProblem() {
+  const btn = node('button', '', 'Try again');
+  draw([node('h1', '', 'Factory'), node('div', 'msg', 'Could not load. Try again.'), btn]);
+  const b = $('app').querySelector('button'); if (b) b.addEventListener('click', load);
+}
+function showConn() { $('conn').hidden = false; $('set-base').value = workerBase(); $('set-state').textContent = connected() ? 'Saved in this browser.' : 'Not connected yet.'; }
+
+async function load() {
+  if (!connected()) { draw([node('h1', '', 'Factory')]); showConn(); return; }
+  let data = null;
+  try {
+    const res = await fetch(workerBase() + '/api/factory', { headers: { 'Authorization': 'Bearer ' + workerToken() } });
+    if (!res.ok) throw new Error('status ' + res.status);
+    data = await res.json();
+  } catch (e) { drawProblem(); return; }
+  draw(buildTree(data && data.factory, Date.now()));
+}
+
+// Built-in made-up numbers, drawn only with ?fixture=1 (for screenshots and checks).
+function fixtureBlock() {
+  return { v: 1, readAt: new Date().toISOString(),
+    top: { line: 'Posted today: 3 reels, 2 Threads', sub: 'Next reel goes out 18 Dec, 08:05. 14 are scheduled.' },
+    forYou: [{ text: '3 reels to watch in the Trial queue', link: 'https://drlizlondon.github.io/orb/carousel-insta/#queue-trial' }, { text: 'Threads: tick 5 more lines', link: null }],
+    lanes: [
+      { key: 'trial', title: 'Instagram trial reels', note: 'up to 8 a day', rows: [
+        { key: 'words', label: '1 Words written', count: 9, line: "Today's batch. Waiting on the words review since 06:30.", stuck: false, owner: 'muse', link: null },
+        { key: 'made', label: '2 Made and checked', count: 7, line: "Made tonight from yesterday's batch.", stuck: false, owner: 'system', link: null },
+        { key: 'parked', label: 'Parked for a fix', count: 41, line: 'Stuck. Waiting for a re-render.', stuck: true, owner: 'system', link: null },
+        { key: 'yourTap', label: '3 In Orb, your tap', count: 3, line: 'Waiting on you.', stuck: false, owner: 'you', link: 'https://drlizlondon.github.io/orb/carousel-insta/#queue-trial' },
+        { key: 'scheduled', label: '4 Scheduled', count: 14, line: 'First slot 18 Dec, 08:05.', stuck: false, owner: 'system', link: null },
+        { key: 'posted', label: '5 Posted', count: 55, line: 'All time. Last new reel 4 hours ago.', stuck: false, owner: 'system', link: 'https://www.instagram.com/' }] },
+      { key: 'threads', title: 'Threads', note: '5 a day', rows: [
+        { key: 'ticked', label: '1 Lines you ticked', count: 16, line: 'From the list.', stuck: false, owner: 'you', link: null },
+        { key: 'sent', label: '2 Scheduled', count: null, line: 'Not counted.', stuck: true, owner: 'system', link: null }] }] };
+}
+
+function start() {
+  $('open-settings').addEventListener('click', () => { if ($('conn').hidden) showConn(); else $('conn').hidden = true; });
+  $('set-save').addEventListener('click', () => {
+    const b = $('set-base').value.trim(), t = $('set-token').value.trim();
+    if (b) lsSet(LS_BASE, b);
+    if (t) lsSet(LS_TOKEN, t);
+    try { if (connected() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+    $('set-token').value = '';
+    if (connected()) { $('conn').hidden = true; load(); }
+  });
+  if (/[?&]fixture=1\b/.test(location.search)) { draw(buildTree(fixtureBlock(), Date.now())); return; }
+  load();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && connected()) load(); });
+  setInterval(() => { if (!document.hidden && connected()) load(); }, 60000);
+}
+if (typeof window !== 'undefined' && !(typeof __FACTORY_TEST__ !== 'undefined' && __FACTORY_TEST__)) start();
+</script>
+</body></html>
