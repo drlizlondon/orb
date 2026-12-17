@@ -55,7 +55,8 @@ const inF = (i, f) => {
   if (f === 'posted') return st === 'posted';
   return false;
 };
-const countsOf = () => Object.fromEntries(['needs_you', 'trial', 'feed', 'story', 'tiktok', 'posted'].map(f => [f, items.filter(i => inF(i, f)).length]));
+let extraCounts = {}; // 17 Dec: lets a check send the Worker's for_you count
+const countsOf = () => ({ ...Object.fromEntries(['needs_you', 'trial', 'feed', 'story', 'tiktok', 'posted'].map(f => [f, items.filter(i => inF(i, f)).length])), ...extraCounts });
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS' };
 const worker = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -155,6 +156,14 @@ await check('Q1 home has Queue (n) with n = needs_you; tapping it opens #queue; 
   assert.equal(await page.isVisible('#screen-queue'), true);
   assert.equal(await page.evaluate(() => location.hash), '#queue');
   await ctx.close();
+});
+await check('Q1b home Queue (n) uses the Worker for_you count (To decide + Needs you) when sent, so 10 undecided trial reels never show as Queue (0)', async () => {
+  extraCounts = { for_you: 10 };
+  try {
+    const { page, ctx } = await open({ hash: '' });
+    await page.waitForFunction(() => /Queue \(10\)/.test(document.getElementById('queue-btn').textContent));
+    await ctx.close();
+  } finally { extraCounts = {}; }
 });
 await check('Q2 vertical scroll-snap mandatory on the card list; one card fills the viewport; carousel slides are a horizontal snap strip with dots that follow', async () => {
   const { page, ctx } = await open(); await waitCards(page);

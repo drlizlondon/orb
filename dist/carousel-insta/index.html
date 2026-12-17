@@ -2376,7 +2376,7 @@ async function qLoad(keepIdx) {
   qBadge();
   qRender(keepIdx);
 }
-function qBadge() { const n = q.counts && q.counts.needs_you; $('queue-btn').textContent = n != null ? 'Queue (' + n + ')' : 'Queue'; }
+function qBadge() { const n = q.counts && (q.counts.for_you != null ? q.counts.for_you : q.counts.needs_you); /* 17 Dec: To decide + Needs you, each once (Worker for_you) */ $('queue-btn').textContent = n != null ? 'Queue (' + n + ')' : 'Queue'; }
 async function qBadgeLoad() {
   if (!connected()) return;
   try { const r = await api('/api/queue?filter=needs_you'); if (r.ok && r.data.counts) { q.counts = r.data.counts; qBadge(); } } catch (e) {}
