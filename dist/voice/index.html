@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice recorder</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Voice">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body { font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #3a1150; color: #faf1e2; line-height: 1.4; padding: 16px 16px 40px; }
+  .col { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 24px; font-weight: 800; margin: 4px 0 12px; }
+  h2 { font-size: 18px; font-weight: 800; margin: 22px 0 8px; }
+  button { font: inherit; cursor: pointer; min-height: 44px; }
+  button:focus-visible, textarea:focus-visible { outline: 3px solid #ffc83d; outline-offset: 2px; }
+  #script { font-size: 22px; line-height: 1.45; font-weight: 700; background: rgba(250,241,226,.08); border: 2px solid #f9c9e6; border-radius: 14px; padding: 14px 16px; }
+  #script p + p { margin-top: 10px; }
+  #edit { width: 100%; min-height: 220px; background: #faf1e2; color: #3a1150; border: 2px solid #f9c9e6; border-radius: 14px; padding: 12px; font: inherit; font-size: 18px; }
+  .link { background: none; border: 0; color: #f9c9e6; text-decoration: underline; font-size: 15px; }
+  .panel { position: sticky; bottom: 0; background: #3a1150; padding: 12px 0; text-align: center; }
+  #rec { width: 100%; border: 0; border-radius: 18px; padding: 18px; font-size: 20px; font-weight: 800; background: #f29bd0; color: #3a1150; }
+  #rec.on { background: #ee3f9a; color: #fff; }
+  #meter { height: 12px; background: rgba(250,241,226,.15); border-radius: 6px; overflow: hidden; margin: 10px 0 6px; }
+  #bar { height: 100%; width: 0; background: #ffc83d; }
+  #say { font-size: 15px; min-height: 22px; }
+  .take { background: rgba(250,241,226,.1); border: 2px solid #f9c9e6; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .take b { font-size: 17px; } .take label { display: block; font-size: 14px; font-weight: 700; margin: 8px 0 4px; }
+  audio { width: 100%; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .main { background: #f29bd0; color: #3a1150; border: 0; border-radius: 12px; padding: 10px 16px; font-weight: 800; }
+  .quiet { background: transparent; color: #faf1e2; border: 2px solid #f9c9e6; border-radius: 12px; padding: 8px 14px; font-weight: 700; }
+  .hint { font-size: 14px; opacity: .9; }
+</style>
+</head>
+<body>
+<div class="col">
+  <h1>Voice recorder</h1>
+  <div id="script"></div>
+  <textarea id="edit" aria-label="Words to read" placeholder="Paste the words you want to read" hidden></textarea>
+  <button class="link" id="toggle" type="button">Change the words</button>
+  <div class="panel">
+    <div id="meter" aria-hidden="true"><div id="bar"></div></div>
+    <p id="say" role="status">Hold the phone a hand's width from your mouth.</p>
+    <button id="rec" type="button">Start recording</button>
+  </div>
+  <h2 id="takes-h" hidden>Your takes</h2>
+  <div id="takes"></div>
+  <p class="hint">Recordings stay on this device until you save or send them.</p>
+</div>
+<script type="module">
+import { clean, wav } from './clean.js';
+const $ = id => document.getElementById(id), KEY = 'orb-voice-words';
+let words = ''; try { words = localStorage.getItem(KEY) || ''; } catch {}
+if (location.hash.startsWith('#words=')) { try { words = decodeURIComponent(location.hash.slice(7)); localStorage.setItem(KEY, words); } catch {} }
+const draw = () => { $('script').replaceChildren(...(words || 'Tap "Change the words" and paste what you want to read.').split('\n').filter(l => l.trim()).map(l => { const p = document.createElement('p'); p.textContent = l; return p; })); };
+draw();
+$('toggle').onclick = () => { const open = $('edit').hidden; $('edit').hidden = !open; $('script').hidden = open; $('toggle').textContent = open ? 'Done' : 'Change the words'; if (open) { $('edit').value = words; $('edit').focus(); } else { words = $('edit').value; try { localStorage.setItem(KEY, words); } catch {} draw(); } };
+const db = new Promise(ok => { try { const r = indexedDB.open('orb-voice', 1); r.onupgradeneeded = () => r.result.createObjectStore('takes', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } });
+const store = async (mode, fn) => { const d = await db; if (!d) return null; return new Promise(ok => { const t = d.transaction('takes', mode), q = fn(t.objectStore('takes')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => ok(null); }); };
+let ctx, media, chunks = [], stream, raf, started = 0, busy = false, wake;
+const say = t => { $('say').textContent = t; };
+const time = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+$('rec').onclick = async () => {
+  if (media?.state === 'recording') return media.stop();
+  if (busy) return; busy = true;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { say('This browser cannot record. Open this page in Safari or Chrome.'); busy = false; return; }
+  try {
+    ctx ||= new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+  } catch (e) { say(e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page, then try again.' : 'No microphone was found.'); busy = false; return; }
+  const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t));
+  media = new MediaRecorder(stream, { ...(type && { mimeType: type }), audioBitsPerSecond: 192000 }); chunks = [];
+  const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(), buf = new Float32Array(an.fftSize); src.connect(an);
+  let top = 0;
+  const tick = () => { an.getFloatTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v)); top = Math.max(p, top * 0.985); $('bar').style.width = Math.min(100, Math.sqrt(p) * 100) + '%'; const s = (Date.now() - started) / 1000; say(time(s) + '  ' + (top > 0.95 ? 'Too loud, move back a little' : s > 2 && top < 0.04 ? 'A bit quiet, move closer' : 'Sounds good')); raf = requestAnimationFrame(tick); };
+  media.ondataavailable = e => e.data.size && chunks.push(e.data);
+  media.onstop = async () => {
+    cancelAnimationFrame(raf); src.disconnect(); stream.getTracks().forEach(t => t.stop()); wake?.release?.().catch(() => {}); $('bar').style.width = 0; $('rec').className = ''; $('rec').textContent = 'Record another take'; $('rec').disabled = true; say('Making it clear...');
+    const raw = new Blob(chunks, { type: media.mimeType || type }), id = Date.now(); let clear = null, heard = true;
+    await new Promise(r => setTimeout(r, 50));
+    try { const a = await ctx.decodeAudioData(await raw.arrayBuffer()); heard = a.getChannelData(0).some(v => Math.abs(v) > 0.003); clear = wav(clean(a.getChannelData(0), a.sampleRate), a.sampleRate); } catch (e) { console.error(e); }
+    if (!heard) { say('I could not hear anything. Check the microphone and try again.'); $('rec').disabled = false; busy = false; return; }
+    const take = { id, raw, clear }, saved = await store('readwrite', s => s.put(take)); add(take);
+    say(clear ? (saved === null ? 'Done. Save this take before you close the page.' : 'Done. Have a listen below.') : 'Recorded, but the clean-up failed. Your original is below.'); $('rec').disabled = false; busy = false;
+  };
+  started = Date.now(); media.start(1000); $('rec').className = 'on'; $('rec').textContent = 'Stop'; tick(); navigator.wakeLock?.request('screen').then(w => { wake = w; }, () => {});
+};
+const ext = b => b.type.includes('mp4') ? 'm4a' : b.type.includes('wav') ? 'wav' : 'webm';
+let n = 0;
+function add(t) {
+  $('takes-h').hidden = false; const no = ++n, box = document.createElement('div'); box.className = 'take';
+  const files = [[t.clear, 'clear'], [t.raw, 'original']].filter(f => f[0]).map(([b, k]) => new File([b], `voice-take-${no}-${k}.${ext(b)}`, { type: b.type.split(';')[0] }));
+  const h = document.createElement('b'); h.textContent = 'Take ' + no; box.append(h);
+  files.forEach((f, i) => { const l = document.createElement('label'); l.textContent = f.name.includes('clear') ? 'Clear version' : 'Original'; const a = document.createElement('audio'); a.controls = true; a.src = URL.createObjectURL(f); l.append(a); box.append(l); });
+  const row = document.createElement('div'); row.className = 'row';
+  const btn = (txt, c, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = c; b.textContent = txt; b.onclick = () => fn(b); row.append(b); };
+  btn('Save or send', 'main', async () => { if (navigator.canShare?.({ files })) { try { await navigator.share({ files }); } catch (e) { if (e.name !== 'AbortError') down(); } } else down(); });
+  const down = () => files.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }, i * 400));
+  btn('Delete', 'quiet', b => { if (b.dataset.sure) { box.remove(); store('readwrite', s => s.delete(t.id)); } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } });
+  box.append(row); $('takes').prepend(box);
+}
+for (const t of (await store('readonly', s => s.getAll())) || []) add(t);
+</script>
+</body>
+</html>

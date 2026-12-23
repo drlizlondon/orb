@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { clean, wav, rmsFrames } from '../dist/voice/clean.js';
+const sr = 48000;
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+const make = noise => { const x = new Float32Array(sr * 6); for (let i = 0; i < x.length; i++) { const t = i / sr, on = t % 1.5 < 0.9 && t > 0.5 && t < 5.5; let v = 0; if (on) for (let h = 1; h < 20; h++) v += Math.sin(2 * Math.PI * 180 * h * t) / h * 0.05; x[i] = v + rnd() * noise; } return x; };
+const db = v => 20 * Math.log10(v + 1e-9);
+const gap = x => { const f = rmsFrames(x, sr / 50).sort((a, b) => a - b), q = p => f[Math.floor(f.length * p)]; return db(q(0.8)) - db(q(0.12)); };
+test('hiss between words drops by at least 8 dB against the voice', () => { const x = make(0.01); assert.ok(gap(clean(x, sr)) - gap(x) > 8, `${gap(x)} -> ${gap(clean(x, sr))}`); });
+test('quiet and loud recordings come out equally loud, and nothing clips', () => { const x = make(0.002), q = clean(x.map(v => v * 0.1), sr), l = clean(x.map(v => v * 2), sr), top = a => db(rmsFrames(a, sr / 20).sort((p, r) => r - p)[10]); assert.ok(Math.abs(top(q) - top(l)) < 1); for (const a of [q, l]) assert.ok(a.every(v => Number.isFinite(v) && Math.abs(v) <= 0.85)); });
+test('silence and an empty recording stay silent', () => { assert.ok(clean(new Float32Array(sr), sr).every(v => v === 0)); assert.equal(clean(new Float32Array(0), sr).length, 0); });
+test('wav header matches the audio', async () => { const b = new DataView(await wav(new Float32Array(100), sr).arrayBuffer()); assert.equal(b.getUint32(24, true), sr); assert.equal(b.getUint32(40, true), 200); });
+test('the page sends nothing anywhere', () => { const h = fs.readFileSync(new URL('../dist/voice/index.html', import.meta.url), 'utf8') + fs.readFileSync(new URL('../dist/voice/clean.js', import.meta.url), 'utf8'); assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|https?:\/\//.test(h)); });
