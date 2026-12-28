@@ -19,6 +19,12 @@ const { chromium } = require(path.join(pwDir, 'playwright'));
 const TOKEN = 'test-token-not-real-0089'; // fake, test only
 const trial = JSON.parse(fs.readFileSync(path.join(here, 'fixtures', 'words-trial-vibe.json'), 'utf8')); // verbatim copies of the real batch files
 const hooks = JSON.parse(fs.readFileSync(path.join(here, 'fixtures', 'words-hooks.json'), 'utf8'));
+// SOC-151: Build Notes 02 (verbatim from the real batch) and a made-up-free Earn More placeholder (test words only), with a real hooks batch after them.
+const BN = ["My colouring app's newest pictures were beautiful. They were also too hard.", "I build it with AI, and the new designs came out better than I'd hoped. But there were a lot of tiny pieces.", 'So we made easier ones. Same styles, big pieces, about 30 to colour. The fine detail appears as you fill each one in.', "Better isn't always more. Sometimes it's 30 pieces and a cup of tea."];
+const BN_CAP = 'I kept the hard ones for anyone who likes a challenge.\n\nWhat have you made harder than it needs to be?';
+const SERIES = () => [{ batch: hooks.batch, items: hooks.items.slice(0, 2).map((x) => mk(x)) },
+  { batch: 'earn-more', items: [mk({ key: '01', onVideo: ['test earn line 1', 'test earn line 2', 'test earn line 3'], caption: 'test earn question?', status: 'approved' }, { reel: 'parked', reelNote: 'test reason' }), mk({ key: '02', onVideo: ['test earn line a', 'test earn line b', 'test earn line c'], caption: 'test earn question two?' })] },
+  { batch: 'build-notes', items: [mk({ key: '02', onVideo: BN, caption: BN_CAP })] }];
 const mk = (x, extra = {}) => ({ key: x.key, onVideo: x.onVideo, caption: x.caption, status: x.status || 'draft', wordsHash: 'a1b2c3d4e5f60718', rev: 0, ...extra });
 const REAL = () => [{ batch: hooks.batch, items: hooks.items.map((x) => mk(x)) }, { batch: trial.batch, items: trial.items.map((x) => mk(x)) }]; // hooks listed first on purpose: the page puts trial-vibe on top
 const TWO = () => [{ batch: 'test-two', items: [
@@ -142,16 +148,46 @@ await t('an edit saves by itself 1.5 s after the last keystroke, once; an empty 
   assert.equal(ops.length, 1, 'blur after the save sends nothing more');
 }, { data: TWO });
 
-await t('7 lines or none: refused on the phone, nothing is sent', async (page) => {
+await t('21 lines or none: refused on the phone, nothing is sent; 15 lines save', async (page) => {
   const ol = row('test-two', 'a') + ' textarea[aria-label="On the video"]';
-  await page.fill(ol, Array.from({ length: 7 }, (_, i) => `test l${i}`).join('\n'));
+  await page.fill(ol, Array.from({ length: 21 }, (_, i) => `test l${i}`).join('\n'));
   await page.click('body', { position: { x: 5, y: 600 } });
-  assert.ok((await page.$eval(row('test-two', 'a') + ' .state', (e) => e.textContent)).includes('At most 6 lines'));
+  assert.ok((await page.$eval(row('test-two', 'a') + ' .state', (e) => e.textContent)).includes('At most 20 lines'));
   await page.fill(ol, '  \n ');
   await page.click('body', { position: { x: 5, y: 600 } });
   assert.ok((await page.$eval(row('test-two', 'a') + ' .state', (e) => e.textContent)).includes('at least one line'));
   assert.deepEqual(ops, []);
+  await page.fill(ol, Array.from({ length: 15 }, (_, i) => `test l${i}`).join('\n'));
+  await page.click('body', { position: { x: 5, y: 600 } });
+  await page.waitForTimeout(250);
+  assert.equal(ops[0].onVideo.length, 15);
 }, { data: TWO });
+
+await t('SOC-151: Build Notes then Earn More come first under their names, with "On the slides:" and post status lines; a hooks row is unchanged', async (page) => {
+  const list = () => page.$$eval('#list > *', (els) => els.map((e) => (e.classList.contains('group') ? '# ' + e.textContent : e.dataset.id)));
+  const want = ['# Build Notes', 'build-notes|02', '# Earn More, Work Less', 'earn-more|02', `${HB}|h01`, `${HB}|h02`];
+  assert.deepEqual(await list(), want);
+  const label = (id) => page.$eval(`.row[data-id="${id}"] label.k`, (e) => e.textContent);
+  assert.equal(await label('build-notes|02'), 'On the slides:');
+  assert.equal(await label('earn-more|02'), 'On the slides:');
+  assert.equal(await label(`${HB}|h01`), 'On the video:');
+  assert.equal(await page.$eval('#used-list .row[data-id="earn-more|01"] .state', (e) => e.textContent), 'Could not make your post: test reason.');
+  if (process.env.SERIES_SHOT) await page.screenshot({ path: process.env.SERIES_SHOT, fullPage: true });
+  // a refresh keeps the order, one heading each, and does not take the cursor out of the box she is in
+  await page.click('.row[data-id="earn-more|02"] textarea');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(250);
+  assert.deepEqual(await list(), want);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'ol-earn-more|02');
+  await page.click(row('build-notes', '02') + ' button.send'); await page.waitForTimeout(300);
+  assert.deepEqual(ops, [{ batch: 'build-notes', key: '02', action: 'approve', hash: 'a1b2c3d4e5f60718' }]);
+  assert.deepEqual(await list(), want.slice(2), 'no heading over an empty group');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390));
+}, { data: SERIES });
+
+await t('SOC-151: an approved series row the Mac holds says Making your post', async (page) => {
+  await page.click('#used-sum');
+  assert.equal(await page.$eval('#used-list .row[data-id="build-notes|02"] .state', (e) => e.textContent), 'Making your post');
+}, { data: () => [{ batch: 'build-notes', items: [mk({ key: '02', onVideo: BN, caption: BN_CAP, status: 'approved' })] }] });
 
 const SEND = (b, k) => row(b, k) + ' button.send';
 const HASH = (lines, caption) => crypto.createHash('sha256').update(JSON.stringify({ lines, caption })).digest('hex').slice(0, 16);
