@@ -27,6 +27,7 @@ const worker = http.createServer((req, res) => {
     if (req.method === 'POST') posts.push({ path: u.pathname, body });
     if (u.pathname === '/api/ideas' && req.method === 'GET') return send(200, { ok: true, ideas });
     if (u.pathname === '/api/ideas' && req.method === 'POST') {
+      if (refuse === 409) return send(409, { ok: false, error: 'duplicate' });
       if (refuse) return send(400, { ok: false, error: 'text is required' });
       const { text } = JSON.parse(body);
       const idea = { id: 'b000000001', date: '2026-11-23', title: text.split('\n')[0], text, angle: '', formats: '', status: 'new', origin: 'orb', pending: true, rev: 1, created_at: '2026-11-23T10:00:00Z' };
@@ -76,13 +77,20 @@ await t('a refused save keeps her words, says Not saved and never says saved', a
   assert.equal(ideas.length, 0);
 });
 
+await t('an idea already saved says so, and does not say Not saved', async page => {
+  refuse = 409;
+  await save(page, 'Test idea words');
+  assert.equal(await page.textContent('#idea-msg'), 'Already on your Ideas page.');
+  assert.equal(await page.inputValue('#concept-text'), '');
+});
+
 await t('a good save says so, empties the box, and the idea is on the Ideas page', async page => {
   await save(page, 'Test idea words');
   await shot(page, 'orb-idea-saved.png');
   assert.equal(await page.textContent('#idea-msg'), 'Saved to your Ideas page.');
   assert.equal(await page.inputValue('#concept-text'), '');
   assert.deepEqual(posts.map(p => p.path), ['/api/ideas']);
-  assert.deepEqual(JSON.parse(posts[0].body), { text: 'Test idea words\n\nAudience: Ambitious women.' });
+  assert.deepEqual(JSON.parse(posts[0].body), { text: 'Test idea words.\n\nAudience: Ambitious women.' });
   await page.click('#idea-msg a');
   await page.waitForURL(/\/ideas\/$/);
   await page.getByText('Test idea words').first().waitFor();

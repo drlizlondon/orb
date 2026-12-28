@@ -304,7 +304,7 @@ await check('Edit is a door: Edit shows editable text and per-slide buttons; a c
   await page.waitForFunction(() => document.getElementById('idea-msg').textContent.includes('Saved to your'));
   assert.equal(await page.textContent('#idea-msg'), 'Saved to your Ideas page.');
   assert.ok(await inView(page, '#idea-msg'));
-  const post = calls.find(c => c.method === 'POST' && c.path === '/api/ideas'); assert.ok(post); assert.deepEqual(JSON.parse(post.body), { text: 'Use AI to plan the week\n\nAudience: Ambitious women.' });
+  const post = calls.find(c => c.method === 'POST' && c.path === '/api/ideas'); assert.ok(post); assert.deepEqual(JSON.parse(post.body), { text: 'Use AI to plan the week.\n\nAudience: Ambitious women.' });
   assert.equal(calls.filter(c => c.method === 'POST' && c.path === '/api/concepts').length, 0);
   await page.click('#idea-close'); assert.ok(!(await page.locator('#idea-sheet').isVisible()));
   // More

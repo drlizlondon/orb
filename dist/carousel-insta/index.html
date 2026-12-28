@@ -1192,14 +1192,16 @@ $('concept-send').addEventListener('click', async () => {
   if (!idea) { say('err', 'Write your idea first.'); return; }
   const lane = $('concept-lane'), btn = $('concept-send'), msg = $('idea-msg');
   btn.disabled = true; clearMsg(msg);
-  let ok = false;
+  let ok = false, dup = false;
+  // A full stop keeps the audience out of the idea's title.
+  const words = /[.!?…]$/.test(idea) ? idea : idea + '.';
   // SOC-150: the Ideas page's own store. It has no audience field, so the choice goes at the end of the words.
-  try { ok = (await api('/api/ideas', 'POST', { text: idea + '\n\nAudience: ' + lane.options[lane.selectedIndex].text + '.' })).ok; } catch (e) {}
+  try { const r = await api('/api/ideas', 'POST', { text: words + '\n\nAudience: ' + lane.options[lane.selectedIndex].text + '.' }); ok = r.ok; dup = r.status === 409; } catch (e) {}
   btn.disabled = false;
-  if (!ok) { msg.className = 'msg err'; msg.textContent = 'Not saved. Try again.'; return; }
+  if (!ok && !dup) { msg.className = 'msg err'; msg.textContent = 'Not saved. Try again.'; return; }
   if ($('concept-text').value.trim() === idea) $('concept-text').value = '';
   const link = document.createElement('a'); link.href = '../ideas/'; link.textContent = 'Ideas page';
-  msg.className = 'msg ok'; msg.replaceChildren('Saved to your ', link, '.');
+  msg.className = 'msg ok'; msg.replaceChildren(dup ? 'Already on your ' : 'Saved to your ', link, '.');
 });
 
 // ---------- series count, album ----------
