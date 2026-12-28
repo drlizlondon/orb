@@ -30,6 +30,11 @@ for (const [name, patterns] of Object.entries(banned)) {
   });
 }
 
+test('the idea panel saves to the Ideas store and promises no drafting run', () => {
+  const page = fs.readFileSync(path.join(dist, 'carousel-insta/index.html'), 'utf8');
+  for (const p of [/api\(\s*'\/api\/concepts'\s*,\s*'POST'/, /\b(7am|1pm|7pm)\b/i, /being written/i]) assert.doesNotMatch(page, p);
+});
+
 // The newsletter page has its own "Waiting for your Mac." for a different job, so this one is scoped to the creator page.
 test('a queued reel or rewrite is never shown as in progress', () => {
   const page = fs.readFileSync(path.join(dist, 'carousel-insta/index.html'), 'utf8');

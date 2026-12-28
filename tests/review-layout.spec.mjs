@@ -126,7 +126,7 @@ await check('Rewritten draft: "Editor 8/10" small line, previous version collaps
   assert.equal(await page.locator('.rewriting-item').count(), 1);
   assert.equal(await page.textContent('.rewriting-line'), 'Rewrite not made');
   assert.equal(await page.locator('#rewrite-btn, #rewrite-box').count(), 0);
-  assert.equal(await page.textContent('#ready-waiting'), '1 more being written');
+  assert.equal(await page.textContent('#ready-waiting'), '1 older idea saved, not written yet');
   await page.click('.ready-item'); await reviewReady(page);
   assert.equal((await page.textContent('#editor-line')).trim(), 'Editor 8/10');
   assert.equal(await page.locator('#prev-version').isVisible(), true);

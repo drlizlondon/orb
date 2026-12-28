@@ -64,6 +64,7 @@
   .ready-actions { display: flex; gap: 10px; margin-top: 14px; }
   .ready-actions button { flex: 1 1 0; }
   #ready-waiting { font-size: 15px; opacity: 0.85; margin: 6px 0; }
+  #idea-msg a { color: inherit; }
 
   /* home choice: Posts and Reels, two equal tabs */
   #home-choice { display: flex; gap: 10px; margin: 6px 0 14px; }
@@ -738,7 +739,7 @@
 <div id="idea-sheet" class="sheet" hidden>
   <div class="col">
     <h2>Your idea</h2>
-    <p class="hint">Write the idea in your own words. Your carousel is written at 7am, 1pm and 7pm.</p>
+    <p class="hint">Write the idea in your own words. It goes to your Ideas page.</p>
     <textarea id="concept-text" maxlength="2000" placeholder="What is the idea? Include any real numbers or stories you want used."></textarea>
     <select id="concept-lane" aria-label="Audience lane">
       <option value="ambitious-women" selected>Ambitious women</option>
@@ -1089,6 +1090,10 @@ async function refreshReady(quiet) {
     ready.failed = ((bad.ok ? bad.data.concepts : []) || []).filter(c => !String((c.reasons && c.reasons[0]) || '').toLowerCase().startsWith('superseded'));
     ready.queued = (wait.ok ? wait.data.concepts : []) || [];
     renderReady();
+    if (current === 'queue') { // the queue can draw before the concepts arrive (opened straight at #queue)
+      $('q-cards').querySelectorAll('.q-card').forEach(c => { const o = qItem(c.dataset.id), st = c.querySelector('.q-status'); if (o && st && qStuckRewrite(o)) st.textContent = qStatus(o); });
+      qSync();
+    }
   } catch (e) {
     if (quiet) return;
     $('ready-list').innerHTML = '';
@@ -1158,7 +1163,7 @@ function renderReady() {
     if (a.at >= 0 && its[a.at]) list.insertBefore(d, its[a.at]); else list.appendChild(d);
   });
   const q = ready.queued.filter(c => !isRewriting(c)).length, f = ready.failed.length;
-  $('ready-waiting').hidden = !q; $('ready-waiting').textContent = q + ' more being written';
+  $('ready-waiting').hidden = !q; $('ready-waiting').textContent = q + (q === 1 ? ' older idea' : ' older ideas') + ' saved, not written yet';
   $('ready-failed').hidden = !f; $('ready-failed').textContent = f + ' could not be written';
 }
 $('ready-filter').addEventListener('change', () => { lsSet('orb.readyFilter', $('ready-filter').value); renderReady(); });
@@ -1183,14 +1188,18 @@ $('idea-close').addEventListener('click', closeSheets);
 $('more-close').addEventListener('click', closeSheets);
 
 $('concept-send').addEventListener('click', async () => {
-  const concept = $('concept-text').value.trim();
-  if (!concept) { say('err', 'Write your idea first.'); return; }
-  try {
-    const r = await api('/api/concepts', 'POST', { concept, lane: $('concept-lane').value });
-    if (!r.ok) { say('err', 'Could not save that: ' + failText(r)); return; }
-    $('concept-text').value = '';
-    say('ok', 'Saved. Your carousel will be ready after the next run (7am, 1pm or 7pm).');
-  } catch (e) { say('err', e.message || 'Could not reach the server.'); }
+  const idea = $('concept-text').value.trim();
+  if (!idea) { say('err', 'Write your idea first.'); return; }
+  const lane = $('concept-lane'), btn = $('concept-send'), msg = $('idea-msg');
+  btn.disabled = true; clearMsg(msg);
+  let ok = false;
+  // SOC-150: the Ideas page's own store. It has no audience field, so the choice goes at the end of the words.
+  try { ok = (await api('/api/ideas', 'POST', { text: idea + '\n\nAudience: ' + lane.options[lane.selectedIndex].text + '.' })).ok; } catch (e) {}
+  btn.disabled = false;
+  if (!ok) { msg.className = 'msg err'; msg.textContent = 'Not saved. Try again.'; return; }
+  if ($('concept-text').value.trim() === idea) $('concept-text').value = '';
+  const link = document.createElement('a'); link.href = '../ideas/'; link.textContent = 'Ideas page';
+  msg.className = 'msg ok'; msg.replaceChildren('Saved to your ', link, '.');
 });
 
 // ---------- series count, album ----------
@@ -2063,6 +2072,8 @@ function qOrderTrial(items) { // upcoming in posting order, then anything else l
   const rank = it => (it.qstate === 'held' ? 2 : qUpcoming(it) ? 0 : 1);
   return items.map((it, i) => [it, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || (rank(a[0]) === 0 ? a[0].trialRank - b[0].trialRank : 0) || a[1] - b[1]).map(x => x[0]);
 }
+// SOC-150: a post whose rewrite was asked for and never made (the queue item itself does not say so; the queued concept does).
+const qStuckRewrite = it => !!(it.deck && ready.queued.some(c => c.id === it.deck.conceptId && isRewriting(c)));
 function qStatus(it) {
   const np = qNoPub(it);
   if (qUpcoming(it) && qTrialWhen(it, Date.now())) return qTrialWhen(it, Date.now());
@@ -2077,7 +2088,7 @@ function qStatus(it) {
     case 'failed': { const f = Object.values(it.failures || {}).sort((a, b) => (a.at < b.at ? 1 : -1))[0]; return 'Did not post: ' + ((f && f.reason) || 'unknown'); }
     case 'posted': { const at = Object.values(it.posts || {}).map(p => p && p.at).filter(Boolean).sort().pop(); return 'Posted ' + (at ? qTime(at) : ''); }
     case 'muse_review': return 'Muse checks it again before it can post.';
-    case 'building': return it.rework ? 'Being rebuilt from your note' : 'Being built';
+    case 'building': return qStuckRewrite(it) ? 'Rewrite not made' : it.rework ? 'Being rebuilt from your note' : 'Being built';
     default: return '';
   }
 }
@@ -2087,7 +2098,7 @@ function qPillParts(it) {
   const d = it.dest || [];
   const name = d.includes('ig-feed') ? 'Feed' : d.includes('ig-trial') ? 'Trial reel' : d.includes('ig-story') ? 'Story' : 'TikTok';
   const np = qNoPub(it).length > 0;
-  const short = { ready: qIsTrial(it) ? (qUpcoming(it) && qTrialWhen(it, Date.now()) ? qTrialWhen(it, Date.now()).replace(/^Posts /, '') : 'posts itself') : np ? 'no auto-poster yet' : 'waiting for you', approved: 'approved', scheduled: qUpcoming(it) && qTrialWhen(it, Date.now()) ? qTrialWhen(it, Date.now()).replace(/^Posts /, '') : qDue(it) ? 'goes out ' + qTime(qDue(it)) : 'approved', held: 'on hold', failed: 'did not post', posted: 'posted', muse_review: 'Muse checking', building: 'being built' }[it.qstate] || '';
+  const short = { ready: qIsTrial(it) ? (qUpcoming(it) && qTrialWhen(it, Date.now()) ? qTrialWhen(it, Date.now()).replace(/^Posts /, '') : 'posts itself') : np ? 'no auto-poster yet' : 'waiting for you', approved: 'approved', scheduled: qUpcoming(it) && qTrialWhen(it, Date.now()) ? qTrialWhen(it, Date.now()).replace(/^Posts /, '') : qDue(it) ? 'goes out ' + qTime(qDue(it)) : 'approved', held: 'on hold', failed: 'did not post', posted: 'posted', muse_review: 'Muse checking', building: qStuckRewrite(it) ? 'rewrite not made' : 'being built' }[it.qstate] || '';
   if (it.redecide && ['muse_review', 'ready'].includes(it.qstate)) return [name, 'remade after your ' + String(it.redecide.choice || '').replace('trash', 'No') + ', choose again'];
   return [name, short];
 }

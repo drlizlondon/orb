@@ -77,6 +77,7 @@ const worker = http.createServer((req, res) => {
     const j = (s, o) => { res.writeHead(s, { ...cors, 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
     if (req.headers.authorization !== 'Bearer ' + TOKEN) return j(401, { ok: false, error: 'access token required' });
     const p = u.pathname, m = req.method;
+    if (p === '/api/ideas' && m === 'POST') return j(201, { ok: true, idea: { id: 'b000000001' } });
     if (p === '/api/concepts' && m === 'POST') return j(201, { ok: true, concept: { id: 'c-x', status: 'queued' } });
     if (p === '/api/concepts' && m === 'GET') {
       const s = u.searchParams.get('status');
@@ -300,10 +301,11 @@ await check('Edit is a door: Edit shows editable text and per-slide buttons; a c
   assert.ok(await page.locator('#idea-sheet').isVisible());
   await page.fill('#concept-text', 'Use AI to plan the week');
   await page.click('#concept-send');
-  await page.waitForFunction(() => document.getElementById('idea-msg').textContent.includes('Saved.'));
-  assert.equal(await page.textContent('#idea-msg'), 'Saved. Your carousel will be ready after the next run (7am, 1pm or 7pm).');
+  await page.waitForFunction(() => document.getElementById('idea-msg').textContent.includes('Saved to your'));
+  assert.equal(await page.textContent('#idea-msg'), 'Saved to your Ideas page.');
   assert.ok(await inView(page, '#idea-msg'));
-  const post = calls.find(c => c.method === 'POST' && c.path === '/api/concepts'); assert.ok(post); assert.equal(JSON.parse(post.body).lane, 'ambitious-women'); assert.equal(JSON.parse(post.body).concept, 'Use AI to plan the week');
+  const post = calls.find(c => c.method === 'POST' && c.path === '/api/ideas'); assert.ok(post); assert.deepEqual(JSON.parse(post.body), { text: 'Use AI to plan the week\n\nAudience: Ambitious women.' });
+  assert.equal(calls.filter(c => c.method === 'POST' && c.path === '/api/concepts').length, 0);
   await page.click('#idea-close'); assert.ok(!(await page.locator('#idea-sheet').isVisible()));
   // More
   await page.click('#more-btn');
@@ -365,10 +367,10 @@ await check('Connect box source: no token-shaped literal, no token in location, 
 
 await check('Quiet lines: 1 queued reads "1 more being written"; 3 queued reads "3 more"; nothing queued or failed shows neither (must-stay-silent); failed opens More with the reason', async () => {
   let o = await open(PH);
-  assert.equal(await o.page.textContent('#ready-waiting'), '1 more being written'); assert.ok(await o.page.locator('#ready-waiting').isVisible());
+  assert.equal(await o.page.textContent('#ready-waiting'), '1 older idea saved, not written yet'); assert.ok(await o.page.locator('#ready-waiting').isVisible());
   assert.ok(!(await o.page.locator('#ready-failed').isVisible()));
   await o.ctx.close();
-  st.queued = 3; o = await open(PH); assert.equal(await o.page.textContent('#ready-waiting'), '3 more being written'); await o.ctx.close();
+  st.queued = 3; o = await open(PH); assert.equal(await o.page.textContent('#ready-waiting'), '3 older ideas saved, not written yet'); await o.ctx.close();
   st.queued = 0; st.failed = []; o = await open(PH);
   assert.ok(!(await o.page.locator('#ready-waiting').isVisible())); assert.ok(!(await o.page.locator('#ready-failed').isVisible()));
   await o.ctx.close();
@@ -1275,7 +1277,7 @@ await check('Source asserts: no en or em dash, no "calm", no Buffer or Keychain 
   assert.ok(!/[–—]/.test(src), 'dash'); assert.ok(!/calm/i.test(src), 'calm');
   assert.ok(!(/function\s+renderDeck/.test(src) && /carousel_decks_v2/.test(src) && /syncDomToState/.test(src)));
   const routes = [...new Set([...src.matchAll(/api\(\s*'(\/api\/[a-z/-]+)/g)].map(m => m[1]).concat([...src.matchAll(/api\(\s*'(\/api\/[a-z/-]+)\?/g)].map(m => m[1])))].sort();
-  assert.deepEqual(routes, ['/api/album', '/api/album-stats', '/api/concepts', '/api/concepts/', '/api/drafts/', '/api/publish', '/api/queue', '/api/queue/', '/api/queue/week', '/api/queue/week/', '/api/reels', '/api/reels/', '/api/series', '/api/series/floor']);
+  assert.deepEqual(routes, ['/api/album', '/api/album-stats', '/api/concepts', '/api/concepts/', '/api/drafts/', '/api/ideas', '/api/publish', '/api/queue', '/api/queue/', '/api/queue/week', '/api/queue/week/', '/api/reels', '/api/reels/', '/api/series', '/api/series/floor']);
   assert.ok(/'\/api\/drafts\/' \+ encodeURIComponent\(id\) \+ '\/approve'/.test(src));
   assert.ok(!/localStorage\.setItem\(\s*LS_TOKEN[^)]*\)\s*;?\s*\n[^]*fetch\(\s*['"]http/.test(src));
   execFileSync('node', ['/Users/lizzie/NightMode/scripts/no-stray-orb-tool.mjs'], { stdio: 'pipe' });
