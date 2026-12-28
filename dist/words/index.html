@@ -34,6 +34,8 @@
   .row label.k + textarea + label.k { margin-top: 10px; }
   textarea { display: block; width: 100%; font: inherit; color: #222; background: transparent; border: 1px solid #ddd; border-radius: 3px; padding: 6px 8px; resize: none; overflow: hidden; min-height: 38px; }
   textarea:focus { outline: none; border-color: #777; background: #fff; }
+  .group { font-size: 17px; font-weight: 700; padding: 18px 0 0; }
+  .row.group-end { border-bottom: 2px solid #999; }
   .state { font-size: 13px; color: #777; min-height: 18px; margin-top: 4px; }
   .state.err { color: #a00; }
   .copyof { font-size: 13px; color: #777; margin: 0 0 4px; }
@@ -73,7 +75,7 @@
 'use strict';
 const LS_BASE = 'orb_worker_base';     // the same keys the Instagram, Newsletter and Ideas pages use, so one saved connection serves all
 const LS_TOKEN = 'orb_approve_token';
-const MAX_LINES = 6;                    // the Worker refuses more than 6 on-video lines
+const MAX_LINES = 20;                   // the Worker refuses more than 20 on-video lines (her scripts run to 15)
 const SAVE_AFTER_MS = 1500;             // Amendment 1: save on blur, or after 1.5 s of no typing
 const $ = id => document.getElementById(id);
 function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -101,11 +103,17 @@ function failText(r) {
 }
 function say(text) { const el = $('say'); el.textContent = text || ''; el.hidden = !text; }
 
-// rows: id -> { id, batch, key, el, ol, cap, box, state, timer, saved: { lines, caption } }. Order = trial-vibe first, then the rest by batch name.
+// SOC-151: her two series. Their words become a post (slides), not a reel; they sit first, each under its name.
+const SERIES = { 'build-notes': 'Build Notes', 'earn-more': 'Earn More, Work Less' };
+const isSeries = b => Object.prototype.hasOwnProperty.call(SERIES, b);
+const atMost = r => 'At most ' + MAX_LINES + ' lines on the ' + (isSeries(r.batch) ? 'slides.' : 'video.');
+const atLeast = r => isSeries(r.batch) ? 'The post needs at least one line.' : 'The video needs at least one line.';
+
+// rows: id -> { id, batch, key, el, ol, cap, box, state, timer, saved: { lines, caption } }. Order = Build Notes, Earn More, trial-vibe, then the rest by batch name.
 const rows = new Map();
 const gone = new Set();   // ids she deleted here: stay hidden even if a refresh arrives before the Mac has applied the drop
 const idOf = (b, k) => b + '|' + k;
-const batchRank = b => (b.indexOf('trial-vibe') === 0 ? 0 : 1);
+const batchRank = b => (b === 'build-notes' ? 0 : b === 'earn-more' ? 1 : b.indexOf('trial-vibe') === 0 ? 2 : 3);
 
 // The words in the boxes right now (unsaved edits included): blank lines dropped, each line trimmed, like what Save sends.
 const linesOf = r => r.ol.value.split('\n').map(l => l.trim()).filter(Boolean);
@@ -119,9 +127,10 @@ function stateText(r, i) {
   if (i && i.error) return [i.error, true];
   if (i && i.pending) return ['Saved, waiting for the Mac', false];
   if (i && i.status === 'approved') {
+    const post = isSeries(r.batch);
     if (i.reel === 'queued') return ['In Orb queue', false];
-    if (i.reel === 'parked') return ['Could not make the reel' + (i.reelNote ? ': ' + i.reelNote : '') + '.', true];
-    return ['Making your reel', false];
+    if (i.reel === 'parked') return ['Could not make ' + (post ? 'your post' : 'the reel') + (i.reelNote ? ': ' + i.reelNote : '') + '.', true];
+    return [post ? 'Making your post' : 'Making your reel', false];
   }
   return ['', false];
 }
@@ -132,8 +141,8 @@ function makeRow(b, i) {
   const el = document.createElement('div'); el.className = 'row'; el.dataset.id = id;
   const box = document.createElement('button'); box.type = 'button'; box.className = 'send'; box.textContent = 'Send \u2192'; box.setAttribute('aria-label', 'Send ' + id); // the Send button IS the approval, and approving starts the reel
   const body = document.createElement('div'); body.className = 'body';
-  const l1 = document.createElement('label'); l1.className = 'k'; l1.textContent = 'On the video:'; l1.htmlFor = 'ol-' + id;
-  const ol = document.createElement('textarea'); ol.id = 'ol-' + id; ol.rows = 1; ol.setAttribute('aria-label', 'On the video');
+  const l1 = document.createElement('label'); l1.className = 'k'; l1.textContent = isSeries(b) ? 'On the slides:' : 'On the video:'; l1.htmlFor = 'ol-' + id;
+  const ol = document.createElement('textarea'); ol.id = 'ol-' + id; ol.rows = 1; ol.setAttribute('aria-label', isSeries(b) ? 'On the slides' : 'On the video');
   const l2 = document.createElement('label'); l2.className = 'k'; l2.textContent = 'Caption:'; l2.htmlFor = 'cap-' + id;
   const cap = document.createElement('textarea'); cap.id = 'cap-' + id; cap.rows = 1; cap.setAttribute('aria-label', 'Caption');
   const state = document.createElement('div'); state.className = 'state';
@@ -177,7 +186,7 @@ async function saveNow(r) {
   if (gone.has(r.id)) return;
   const lines = linesOf(r), caption = r.cap.value;
   if (r.saved && same(lines, r.saved.lines) && caption === r.saved.caption) { r.dirty = false; return; }
-  if (!lines.length || lines.length > MAX_LINES) { r.dirty = true; setState(r, lines.length ? 'At most ' + MAX_LINES + ' lines on the video.' : 'The video needs at least one line.', true); return; }
+  if (!lines.length || lines.length > MAX_LINES) { r.dirty = true; setState(r, lines.length ? atMost(r) : atLeast(r), true); return; }
   r.dirty = true; r.busy = true;
   const res = await call('/api/words/op', 'POST', { batch: r.batch, key: r.key, action: 'edit', onVideo: lines, caption });
   r.busy = false;
@@ -231,7 +240,22 @@ async function copyAll() {
 }
 
 const visible = () => inOrder().filter(r => !gone.has(r.id));
-function updateBar() { $('count').textContent = visible().length + (visible().length === 1 ? ' reel' : ' reels'); }
+// The series names sit above their first row on the list. Taken out before rows are re-ordered, so no row (or the box she is typing in) moves.
+const dropHeads = () => { for (const h of [...$('list').querySelectorAll('.group')]) h.remove(); };
+function heads() {
+  dropHeads();
+  let last = null;
+  for (const el of [...$('list').children]) {
+    el.classList.remove('group-end');
+    const r = rows.get(el.dataset.id);
+    if (!r || el.hidden) continue;
+    const name = isSeries(r.batch) ? r.batch : '';
+    if (name && (!last || last.batch !== name)) { const h = document.createElement('h2'); h.className = 'group'; h.textContent = SERIES[name]; el.before(h); }
+    if (last && last.batch && last.batch !== name) last.el.classList.add('group-end');
+    last = { el, batch: name };
+  }
+}
+function updateBar() { heads(); $('count').textContent = visible().length + (visible().length === 1 ? ' reel' : ' reels'); }
 
 // Send is the approval and the start of the reel. It sends the existing approve op with the hash of the words as the Mac showed them. If the boxes hold words the Mac has not got yet, the edit is saved first (the existing edit op) and the approve follows once the Mac has applied it: the Worker keeps one waiting change per row, so an approve sent now would replace the edit and fail on the Mac.
 async function send(r) {
@@ -240,7 +264,7 @@ async function send(r) {
   try {
     const lines = linesOf(r), caption = r.cap.value;
     if (!caption.trim()) { setState(r, 'Add a caption, then press Send.', true); r.cap.focus(); return; }
-    if (!lines.length || lines.length > MAX_LINES) { setState(r, lines.length ? 'At most ' + MAX_LINES + ' lines on the video.' : 'The video needs at least one line.', true); return; }
+    if (!lines.length || lines.length > MAX_LINES) { setState(r, lines.length ? atMost(r) : atLeast(r), true); return; }
     clearTimeout(r.timer);
     const edited = !(r.saved && same(lines, r.saved.lines) && caption === r.saved.caption);
     if (edited) { await save(r); if (r.dirty) return; }
@@ -295,6 +319,7 @@ function sync(batches) {
   for (const b of batches.slice().sort((x, y) => batchRank(x.batch) - batchRank(y.batch) || (x.batch < y.batch ? -1 : x.batch > y.batch ? 1 : 0)))
     for (const i of b.items) { if (i.status === 'dropped' || gone.has(idOf(b.batch, i.key))) continue; want.push([b.batch, i]); }
   const keep = new Set(), prevIn = new Map();
+  dropHeads();
   for (const [b, i] of want) {
     const id = idOf(b, i.key); keep.add(id);
     let r = rows.get(id);
