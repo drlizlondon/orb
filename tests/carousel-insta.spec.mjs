@@ -312,21 +312,6 @@ await check('Edit is a door: Edit shows editable text and per-slide buttons; a c
   await ctx.close();
 });
 
-await check('Draft now: with text saves then run-now; without text only run-now; exact message, on screen', async () => {
-  const MSG = 'Asked your Mac to draft now. Check back in about 10 minutes (your Mac needs to be awake).';
-  const { page, ctx } = await open(PH);
-  await page.click('#new-idea-btn');
-  await page.fill('#concept-text', 'Use AI to plan the week'); calls.length = 0;
-  await page.click('#draft-now');
-  await page.waitForFunction(() => document.getElementById('idea-msg').textContent.startsWith('Asked your Mac'));
-  assert.equal(await page.textContent('#idea-msg'), MSG);
-  assert.deepEqual(calls.filter(c => c.method === 'POST').map(c => c.path), ['/api/concepts', '/api/run-now']);
-  calls.length = 0; await page.click('#draft-now');
-  await page.waitForFunction(() => document.getElementById('idea-msg').textContent.startsWith('Asked your Mac'));
-  assert.deepEqual(calls.filter(c => c.method === 'POST').map(c => c.path), ['/api/run-now']);
-  await ctx.close();
-});
-
 await check('Not connected: only the connection box is visible, and no /api call is made', async () => {
   const { page, ctx } = await open(PH, { connected: false });
   await page.waitForTimeout(600);
@@ -1290,7 +1275,7 @@ await check('Source asserts: no en or em dash, no "calm", no Buffer or Keychain 
   assert.ok(!/[–—]/.test(src), 'dash'); assert.ok(!/calm/i.test(src), 'calm');
   assert.ok(!(/function\s+renderDeck/.test(src) && /carousel_decks_v2/.test(src) && /syncDomToState/.test(src)));
   const routes = [...new Set([...src.matchAll(/api\(\s*'(\/api\/[a-z/-]+)/g)].map(m => m[1]).concat([...src.matchAll(/api\(\s*'(\/api\/[a-z/-]+)\?/g)].map(m => m[1])))].sort();
-  assert.deepEqual(routes, ['/api/album', '/api/album-stats', '/api/concepts', '/api/concepts/', '/api/drafts/', '/api/publish', '/api/queue', '/api/queue/', '/api/queue/week', '/api/queue/week/', '/api/reels', '/api/reels/', '/api/run-now', '/api/series', '/api/series/floor']);
+  assert.deepEqual(routes, ['/api/album', '/api/album-stats', '/api/concepts', '/api/concepts/', '/api/drafts/', '/api/publish', '/api/queue', '/api/queue/', '/api/queue/week', '/api/queue/week/', '/api/reels', '/api/reels/', '/api/series', '/api/series/floor']);
   assert.ok(/'\/api\/drafts\/' \+ encodeURIComponent\(id\) \+ '\/approve'/.test(src));
   assert.ok(!/localStorage\.setItem\(\s*LS_TOKEN[^)]*\)\s*;?\s*\n[^]*fetch\(\s*['"]http/.test(src));
   execFileSync('node', ['/Users/lizzie/NightMode/scripts/no-stray-orb-tool.mjs'], { stdio: 'pipe' });

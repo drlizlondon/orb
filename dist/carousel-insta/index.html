@@ -79,8 +79,6 @@
   .reel-status { font-size: 14px; opacity: 0.9; overflow-wrap: anywhere; }
   .reel-item, .reel-open { min-width: 0; max-width: 100%; box-sizing: border-box; }
   .reel-open { word-break: break-word; }
-  #narrator-box { margin-top: 12px; }
-  #reel-script { min-height: 120px; }
   .second-look { font-size: 14px; opacity: 0.8; margin: 6px 0; overflow-wrap: anywhere; }
   .second-look .look-orig { margin-left: 8px; }
   .look-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
@@ -168,10 +166,6 @@
   .approved-item { border: 2px solid #f9c9e6; border-radius: 14px; padding: 12px; background: #faf1e2; color: #3a1150; display: flex; flex-direction: column; gap: 4px; }
   .approved-item .ready-title { color: #3a1150; }
   #nr-bar .bar-row { display: flex; gap: 10px; }
-  #rewrite-box { margin-top: 8px; }
-  #rewrite-note { min-height: 96px; }
-  #rewrite-scores button { min-width: 38px; padding: 6px 0; font-size: 14px; border-radius: 10px; }
-  #rewrite-scores button[aria-pressed="true"] { background: #f29bd0; color: #3a1150; border-color: #f29bd0; font-weight: 800; }
   #paste-msg { margin: 8px 0 0; }
   @media (min-width: 768px) {
     #screen-review.col { max-width: 1000px; }
@@ -543,15 +537,7 @@
   <div id="conn-slot-trial"></div>
   <div id="trial-main">
     <p class="hint">Save a reel to your phone, then post it in Instagram with Trial switched on.</p>
-    <div id="narrator-box" class="panel">
-      <h2>Narrator reel</h2>
-      <label for="reel-script">Your script</label>
-      <textarea id="reel-script" rows="5"></textarea>
-      <p class="hint">Lewis reads it over your album videos. Your reels run about 10 seconds.</p>
-      <p id="reel-edit-note" class="hint" hidden>Change the words, then Make reel. The old reel stays until you hide it.</p>
-      <button id="reel-make" class="main-btn" type="button" disabled>Make reel</button>
-      <div id="reel-msg" class="msg" role="status" aria-live="polite"></div>
-    </div>
+    <div id="reel-msg" class="msg" role="status" aria-live="polite"></div>
     <div id="reel-list"></div>
     <h2 id="reel-saved-heading" hidden></h2>
     <div id="reel-saved-list"></div>
@@ -567,7 +553,6 @@
   <div id="nr-bar">
     <div class="bar-in">
       <div id="nr-msg" class="msg" role="status" aria-live="polite"></div>
-      <button id="nr-edit-words" class="quiet-btn" type="button" hidden>Edit words</button>
       <button id="nr-approve" class="main-btn" type="button" hidden>Approve</button>
       <button id="nr-save" class="main-btn" type="button" disabled>Save to phone</button>
     </div>
@@ -671,16 +656,8 @@
     </div>
     <div id="words-msg" class="msg" role="status" aria-live="polite"></div>
     <div class="row" id="draft-actions">
-      <button id="rewrite-btn" class="quiet-btn small-btn" type="button" aria-expanded="false" aria-controls="rewrite-box">Rewrite</button>
       <button id="draft-copy" class="quiet-btn small-btn" type="button">Copy text</button>
       <button id="draft-paste" class="quiet-btn small-btn" type="button">Paste text</button>
-    </div>
-    <div id="rewrite-box" class="panel" hidden>
-      <label for="rewrite-note">What should change?</label>
-      <textarea id="rewrite-note" maxlength="1000"></textarea>
-      <div id="rewrite-scores" class="row" role="group" aria-label="Score from 1 to 10"></div>
-      <div class="row"><button id="rewrite-send" class="main-btn small-btn" type="button">Send</button></div>
-      <div id="rewrite-msg" class="msg" role="status" aria-live="polite"></div>
     </div>
     <details id="prev-version" hidden><summary>Previous version</summary><div id="prev-words"></div></details>
   </div>
@@ -770,7 +747,6 @@
     </select>
     <div class="row">
       <button class="main-btn" id="concept-send" type="button">Save my idea</button>
-      <button class="main-btn" id="draft-now" type="button">Draft now</button>
       <button class="quiet-btn" id="idea-close" type="button">Close</button>
     </div>
     <div id="idea-msg" class="msg" role="status" aria-live="polite"></div>
@@ -991,9 +967,7 @@ function show(name, o) {
   document.body.classList.toggle('has-bar', name !== 'ready' && name !== 'trial' && name !== 'queue');
   if (name !== 'reel') releaseReelVideo();
   if (name !== 'queue') qRelease();
-  if (name !== 'trial') clearTimeout(reelPoll);
   if (name !== 'queue') window.scrollTo(0, o && o.at != null ? o.at : o && o.restore ? readListScroll() : 0);
-  if (name === 'ready') scheduleRewritePoll();
 }
 
 // ---------- saving ----------
@@ -1122,15 +1096,8 @@ async function refreshReady(quiet) {
     $('ready-retry').hidden = false;
   }
 }
-// SOC-34 B1: a concept that carries `rewrite` is being rewritten (status queued); it shows as "Rewriting" until it is drafted again.
+// SOC-150: a queued concept that still carries `rewrite` was never rewritten (that job is retired); it stays listed and says so.
 const isRewriting = c => !!(c && c.rewrite);
-let rewritePoll = null;
-function scheduleRewritePoll() {
-  clearTimeout(rewritePoll); rewritePoll = null;
-  if (current !== 'ready' || !connected()) return;
-  if (!(ready.queued.some(isRewriting) || ready.drafted.some(isRewriting))) return;
-  rewritePoll = setTimeout(async () => { rewritePoll = null; if (current === 'ready') { await refreshReady(true); scheduleRewritePoll(); } }, 30000);
-}
 // Say why the list failed, so a lost access code is not mistaken for a broken app.
 function readyFailText(e) {
   if (e && e.setup) return 'Could not get your drafts: this phone has no access code saved. Add it under Settings.';
@@ -1147,7 +1114,7 @@ function renderReady() {
     const s1 = (pd.slides && pd.slides[0]) || {};
     const d = document.createElement('div'); d.className = 'rewriting-item'; d.dataset.id = c.id;
     const t = document.createElement('span'); t.className = 'rewriting-title'; t.textContent = s1.title || previewLine(c);
-    const l = document.createElement('span'); l.className = 'rewriting-line'; l.textContent = 'Rewriting, usually a few minutes';
+    const l = document.createElement('span'); l.className = 'rewriting-line'; l.textContent = 'Rewrite not made';
     d.append(t, l); list.appendChild(d);
   });
   const all = ready.drafted.filter(c => !isRewriting(c)).map((c, k) => [c, k]).filter(x => (x[0].postState || 'none') === 'none')
@@ -1193,7 +1160,6 @@ function renderReady() {
   const q = ready.queued.filter(c => !isRewriting(c)).length, f = ready.failed.length;
   $('ready-waiting').hidden = !q; $('ready-waiting').textContent = q + ' more being written';
   $('ready-failed').hidden = !f; $('ready-failed').textContent = f + ' could not be written';
-  scheduleRewritePoll();
 }
 $('ready-filter').addEventListener('change', () => { lsSet('orb.readyFilter', $('ready-filter').value); renderReady(); });
 $('ready-retry').addEventListener('click', () => refreshReady());
@@ -1224,19 +1190,6 @@ $('concept-send').addEventListener('click', async () => {
     if (!r.ok) { say('err', 'Could not save that: ' + failText(r)); return; }
     $('concept-text').value = '';
     say('ok', 'Saved. Your carousel will be ready after the next run (7am, 1pm or 7pm).');
-  } catch (e) { say('err', e.message || 'Could not reach the server.'); }
-});
-$('draft-now').addEventListener('click', async () => {
-  const concept = $('concept-text').value.trim();
-  try {
-    if (concept) {
-      const r = await api('/api/concepts', 'POST', { concept, lane: $('concept-lane').value });
-      if (!r.ok) { say('err', 'Could not save that: ' + failText(r)); return; }
-      $('concept-text').value = '';
-    }
-    const n = await api('/api/run-now', 'POST');
-    if (!n.ok) { say('err', 'Could not ask your Mac to draft: ' + failText(n)); return; }
-    say('ok', 'Asked your Mac to draft now. Check back in about 10 minutes (your Mac needs to be awake).');
   } catch (e) { say('err', e.message || 'Could not reach the server.'); }
 });
 
@@ -1484,8 +1437,7 @@ function renderDraftWords() {
   if (capOpen) { ce.value = wEdit.c; ce.dataset.key = 'c'; if (!ce._wired) { ce._wired = true; ce.addEventListener('input', () => { wEdit.c = ce.value; syncWordsBar(); }); } }
   syncWordsBar();
   const c = meta.ref, has = !!meta.conceptId;
-  $('rewrite-btn').hidden = !has; $('draft-paste').hidden = !has;
-  if (!has) $('rewrite-box').hidden = true;
+  $('draft-paste').hidden = !has;
   const sc = c && Number.isInteger(c.editorScore) && c.editorScore >= 1 && c.editorScore <= 10 ? c.editorScore : null;
   $('editor-line').hidden = sc === null; $('editor-line').textContent = sc === null ? '' : 'Editor ' + sc + '/10';
   const pv = c && c.previousDeck && Array.isArray(c.previousDeck.slides) ? c.previousDeck : null;
@@ -1506,33 +1458,6 @@ $('words-save').addEventListener('click', async () => {
   } catch (e) { m.className = 'msg err'; m.textContent = e.message || 'Could not reach the server.'; syncWordsBar(); }
 });
 $('caption').addEventListener('input', () => { $('words-caption').textContent = $('caption').value; });
-const rewriteScores = $('rewrite-scores');
-for (let n = 1; n <= 10; n++) {
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'quiet-btn'; b.textContent = String(n); b.dataset.score = String(n); b.setAttribute('aria-pressed', 'false');
-  b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; rewriteScores.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', String(on)); });
-  rewriteScores.appendChild(b);
-}
-$('rewrite-btn').addEventListener('click', () => {
-  const open = $('rewrite-box').hidden; $('rewrite-box').hidden = !open; $('rewrite-btn').setAttribute('aria-expanded', String(open));
-  if (open) { clearMsg($('rewrite-msg')); $('rewrite-note').focus(); }
-});
-$('rewrite-send').addEventListener('click', async () => {
-  const m = $('rewrite-msg'), note = $('rewrite-note').value.trim();
-  if (!note) { m.className = 'msg err'; m.textContent = 'Write what should change first.'; return; }
-  if (!meta.conceptId) return;
-  const pressed = rewriteScores.querySelector('button[aria-pressed="true"]');
-  const body = { note, score: pressed ? Number(pressed.dataset.score) : null };
-  const btn = $('rewrite-send'); btn.disabled = true;
-  try {
-    const r = await api('/api/concepts/' + encodeURIComponent(meta.conceptId) + '/rewrite', 'POST', body);
-    if (!r.ok) { m.className = 'msg err'; m.textContent = 'Could not send that: ' + failText(r); return; }
-    m.className = 'msg ok'; m.textContent = 'Rewriting, usually a few minutes';
-    $('rewrite-note').value = ''; rewriteScores.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false'));
-    await refreshReady(true);
-    exitDraft(false);
-  } catch (e) { m.className = 'msg err'; m.textContent = e.message || 'Could not reach the server.'; }
-  finally { btn.disabled = false; }
-});
 async function drawReview() {
   const tok = ++reviewTok, strip = $('review-strip');
   strip.innerHTML = '';
@@ -1579,7 +1504,6 @@ function openDraft(c) {
   syncStrap(); persist();
   saveListScroll(); wEdit = {}; approvedRows = []; clearMsg($('words-msg'));
   try { history.pushState({ igDraft: true }, '', '#draft'); } catch (e) {}
-  $('rewrite-box').hidden = true; $('rewrite-btn').setAttribute('aria-expanded', 'false');
   openReview();
 }
 // Leaving a draft: Back and the browser's back both land on the list at the same place. exitDraft(true) rides the browser's back.
@@ -1973,16 +1897,13 @@ function reviewBlockedNow() { return lastRes.some(r => r && (r.faceClear === fal
 
 // ---------- reels (SOC-18.5 + 18.5a) ----------
 let reels = [];
-let reelPoll = null;
 let reelUrl = null;
 let reelOpenTok = 0;
 let reelListScroll = 0; // where the Reels list was when a reel was opened
-const reelWaiting = () => reels.some(r => r.status === 'queued' || r.status === 'rendering');
 const seconds = r => (r.durationMs / 1000).toFixed(1) + ' seconds';
 function reelTitle(r) { const t = String(r.script || ''); return t.length > 60 ? t.slice(0, 60) + '...' : t; }
 function reelStatusLine(r) {
-  if (r.status === 'queued') return 'Waiting for your Mac';
-  if (r.status === 'rendering') return 'Being made';
+  if (r.status === 'queued' || r.status === 'rendering') return 'Not made'; // SOC-150: the narrator reel job is retired
   if (r.status === 'ready') return 'Ready, ' + seconds(r);
   if (r.status === 'approved') return 'Approved, ' + seconds(r);
   if (r.status === 'failed') return 'Could not make it: ' + ((r.reasons && r.reasons[0]) || 'unknown reason');
@@ -1998,10 +1919,6 @@ function reelRow(r) {
   const playable = (r.status === 'ready' || r.status === 'approved' || r.status === 'saved') && !r.videoGone;
   if (playable) open.addEventListener('click', () => openReel(r)); else open.disabled = true;
   row.appendChild(open);
-  if (r.status === 'failed') {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'reel-retry quiet-btn small-btn'; b.textContent = 'Try again';
-    b.addEventListener('click', () => retryReel(r.id)); row.appendChild(b);
-  }
   if (r.status === 'ready') {
     const b = document.createElement('button'); b.type = 'button'; b.id = 'reel-approve-' + r.id; b.className = 'main-btn'; b.textContent = 'Approve';
     b.addEventListener('click', () => approveReel(r.id, b)); row.appendChild(b);
@@ -2018,48 +1935,21 @@ function renderReels() {
   $('reel-saved-heading').textContent = 'Saved (' + saved.length + ')';
 }
 async function loadReels() {
-  clearTimeout(reelPoll);
   if (!connected() || current !== 'trial') return;
   try {
     const r = await api('/api/reels');
     if (r.ok && Array.isArray(r.data.reels)) { reels = r.data.reels; renderReels(); }
   } catch (e) {}
-  if (current === 'trial' && reelWaiting()) reelPoll = setTimeout(loadReels, 30000);
 }
 function openTrial(at) {
   show('trial', typeof at === 'number' ? { at } : undefined); applyConnection();
   try { history.replaceState(null, '', '#reels'); } catch (e) {}
-  $('reel-make').disabled = !$('reel-script').value.trim();
   renderReels(); loadReels();
 }
 function openCarousels() { show('ready'); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
 $('trial-btn').addEventListener('click', openTrial);
 $('carousels-btn').addEventListener('click', openCarousels);
 $('trial-back').addEventListener('click', openCarousels);
-$('reel-script').addEventListener('input', () => { $('reel-edit-note').hidden = true; $('reel-make').disabled = !$('reel-script').value.trim(); });
-$('reel-make').addEventListener('click', async () => {
-  const text = $('reel-script').value.trim(), msg = $('reel-msg');
-  if (!text) return;
-  $('reel-make').disabled = true;
-  try {
-    const r = await api('/api/reels', 'POST', { script: text });
-    if (r.status === 201) {
-      $('reel-script').value = '';
-      msg.className = 'msg ok'; msg.textContent = 'On its way. Your Mac makes it in a few minutes, then it shows here.';
-      await loadReels();
-    } else if (r.status === 422) {
-      msg.className = 'msg err'; msg.textContent = 'This script needs a change:';
-      const ul = document.createElement('ul');
-      (r.data.reasons || []).slice(0, 3).forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
-      msg.appendChild(ul);
-    } else { msg.className = 'msg err'; msg.textContent = 'Could not send it. Check your connection and try again.'; }
-  } catch (e) { msg.className = 'msg err'; msg.textContent = 'Could not send it. Check your connection and try again.'; }
-  $('reel-make').disabled = !$('reel-script').value.trim();
-});
-async function retryReel(id) {
-  try { await api('/api/reels/' + encodeURIComponent(id) + '/retry', 'POST', {}); } catch (e) {}
-  loadReels();
-}
 // One approve for the list button and the open reel: returns { cls, text, approved } and sets the reel's status in the page's copy.
 async function postReelApprove(id) {
   try {
@@ -2075,13 +1965,6 @@ async function approveReel(id, btn) {
   const out = await postReelApprove(id), msg = $('reel-msg');
   msg.className = 'msg ' + out.cls; msg.textContent = out.text;
   loadReels();
-}
-// Edit words: back to the Reels screen with this reel's script in the box. Changes nothing, calls no API; the old reel stays.
-function editReelWords(r) {
-  openTrial(reelListScroll);
-  const box = $('reel-script'); box.value = r.script || '';
-  $('reel-edit-note').hidden = false; $('reel-make').disabled = !box.value.trim();
-  box.scrollIntoView({ block: 'center' }); box.focus();
 }
 // Approve on the open reel: back to the Reels list at the same place, the row showing "Approved".
 async function approveOpenReel(r) {
@@ -2105,7 +1988,6 @@ async function openReel(r) {
   const canSave = r.status === 'approved' || r.status === 'saved';
   save.hidden = !canSave;
   ap.hidden = r.status !== 'ready'; ap.disabled = false; ap.onclick = () => approveOpenReel(r);
-  const ew = $('nr-edit-words'); ew.hidden = !r.script; ew.onclick = () => editReelWords(r);
   status.textContent = 'Getting your reel...';
   let res;
   try { res = await fetch(workerBase() + '/api/reels/' + encodeURIComponent(r.id) + '/video', { headers: { Authorization: 'Bearer ' + workerToken() } }); } catch (e) { res = null; }

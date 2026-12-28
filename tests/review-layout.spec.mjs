@@ -118,49 +118,14 @@ const writes = () => calls.filter(c => c.method !== 'GET');
 const minsAgo = n => new Date(Date.now() - n * 60000).toISOString();
 const STATS = { photos: 73, usable: 61, unusable: [{ guid: 'u1', reasons: ['resolution'] }, { guid: 'u2', reasons: ['sharpness'] }, { guid: 'u3', reasons: ['exposure'] }, { guid: 'u4', reasons: ['not measured'] }, { guid: 'u5', reasons: ['resolution', 'sharpness'] }], videos: 16 };
 
-await check('Rewrite: the box posts {note, score} to /rewrite (score is the chip, or null with none); a blank note posts nothing; after Send the list shows "Rewriting, usually a few minutes" and the draft is gone from Ready', async () => {
-  const { page, errors, ctx } = await open(390, 844);
-  await page.click('.ready-item'); await reviewReady(page);
-  assert.equal(await page.locator('#rewrite-box').isVisible(), false);
-  await page.click('#rewrite-btn');
-  assert.equal(await page.textContent('label[for=rewrite-note]'), 'What should change?');
-  await page.click('#rewrite-send');
-  assert.equal(writes().length, 0, 'a blank note must post nothing');
-  await page.fill('#rewrite-note', 'Make slide 3 shorter.');
-  await page.click('#rewrite-scores button[data-score="7"]');
-  await page.click('#rewrite-send');
-  await page.waitForFunction(() => document.querySelectorAll('.rewriting-item').length === 1);
-  const w = writes(); assert.equal(w.length, 1); assert.equal(w[0].method, 'POST'); assert.equal(w[0].path, '/api/concepts/c-inbox/rewrite');
-  assert.deepEqual(JSON.parse(w[0].body), { note: 'Make slide 3 shorter.', score: 7 });
-  assert.equal(await page.locator('.rewriting-line').textContent(), 'Rewriting, usually a few minutes');
-  assert.equal(await page.locator('.ready-item').count(), 0);
-  assert.deepEqual(errors, []);
-  await ctx.close();
-  // no chip chosen -> score null
-  st = defaults(); calls.length = 0;
-  const o = await open(390, 844);
-  await o.page.click('.ready-item'); await reviewReady(o.page); await o.page.click('#rewrite-btn');
-  await o.page.fill('#rewrite-note', 'Not me.'); await o.page.click('#rewrite-send');
-  await o.page.waitForFunction(() => document.querySelectorAll('.rewriting-item').length === 1);
-  assert.deepEqual(JSON.parse(writes()[0].body), { note: 'Not me.', score: null });
-  await o.ctx.close();
-});
-
-await check('Rewrite refused (409): the plain message shows in the box and the draft stays', async () => {
-  const { page, ctx } = await open(390, 844); st.rewriteMode = 'posted';
-  await page.click('.ready-item'); await reviewReady(page); await page.click('#rewrite-btn');
-  await page.fill('#rewrite-note', 'x'); await page.click('#rewrite-send');
-  await page.waitForFunction(() => /Could not send that: already posted/.test(document.getElementById('rewrite-msg').textContent));
-  assert.equal(await page.locator('#screen-review').isVisible(), true);
-  await ctx.close();
-});
-
-await check('Rewritten draft: "Editor 8/10" small line, previous version collapsed until tapped; a queued concept carrying rewrite shows as Rewriting, not in "more being written"', async () => {
+await check('Rewritten draft: "Editor 8/10" small line, previous version collapsed until tapped; a queued concept carrying rewrite says Rewrite not made, stays listed, is not polled for and is not in "more being written"', async () => {
   st.concepts = [concept('c-new', INBOX, { extra: { editorScore: 8, previousDeck: mkDeck(fixtureDeck('old')) } }),
     { id: 'c-rw', concept: 'Fixture concept c-rw', lane: 'wide', kind: 'idea', status: 'queued', deck: mkDeck(fixtureDeck('mid')), rewrite: { note: 'shorter', previousDeck: mkDeck(fixtureDeck('mid')) } },
     { id: 'c-q', concept: 'Fixture concept c-q', lane: 'wide', kind: 'idea', status: 'queued' }];
   const { page, ctx } = await open(390, 844);
   assert.equal(await page.locator('.rewriting-item').count(), 1);
+  assert.equal(await page.textContent('.rewriting-line'), 'Rewrite not made');
+  assert.equal(await page.locator('#rewrite-btn, #rewrite-box').count(), 0);
   assert.equal(await page.textContent('#ready-waiting'), '1 more being written');
   await page.click('.ready-item'); await reviewReady(page);
   assert.equal((await page.textContent('#editor-line')).trim(), 'Editor 8/10');
@@ -258,10 +223,10 @@ await check('Paste text with the wrong number of slides says so and calls nothin
   await ctx.close();
 });
 
-await check('Copy-first order at 390: the numbered words and the caption come first, then the three buttons, then the slides; the slides are one horizontal swipe row', async () => {
+await check('Copy-first order at 390: the numbered words and the caption come first, then the two buttons, then the slides; the slides are one horizontal swipe row', async () => {
   const { page, ctx } = await open(390, 844);
   await page.click('.ready-item'); await reviewReady(page);
-  const y = await page.evaluate(() => { const t = id => document.getElementById(id).getBoundingClientRect().top; return { words: t('words-list'), cap: t('words-caption'), btn: t('rewrite-btn'), strip: t('review-strip') }; });
+  const y = await page.evaluate(() => { const t = id => document.getElementById(id).getBoundingClientRect().top; return { words: t('words-list'), cap: t('words-caption'), btn: t('draft-copy'), strip: t('review-strip') }; });
   assert.ok(y.words < y.cap && y.cap < y.btn && y.btn < y.strip, JSON.stringify(y));
   assert.deepEqual(await page.locator('#words-list li').allTextContents(), INBOX.slides.map(s => s.title));
   assert.equal(await page.textContent('#words-caption'), INBOX.caption);

@@ -197,22 +197,6 @@ await check('Tap to edit: the hint is above the words; tap line 2, type, Save wo
   await ctx.close();
 });
 
-await check('Edit words on an open reel: Reels screen shows the exact script in the box, Make reel enabled, the one-line note under it, and no write was made', async () => {
-  const { page, ctx } = await open(390, 844, '#reels');
-  await page.waitForSelector('.reel-item'); await page.click('.reel-open'); await page.waitForSelector('#nr-edit-words:not([hidden])');
-  assert.ok(await inView(page, '#nr-edit-words'));
-  await page.click('#nr-edit-words');
-  await page.waitForFunction(() => !document.getElementById('screen-trial').hidden);
-  assert.equal(await page.inputValue('#reel-script'), 'Fixture reel script one');
-  assert.equal(await page.locator('#reel-make').isDisabled(), false);
-  assert.equal((await page.textContent('#reel-edit-note')).trim(), 'Change the words, then Make reel. The old reel stays until you hide it.');
-  assert.ok(await page.evaluate(() => document.activeElement.id === 'reel-script'), 'box is focused');
-  assert.ok(await inView(page, '#reel-script'), 'box is in view');
-  assert.equal(writes().length, 0, 'no write');
-  assert.equal(st.reels[0].status, 'ready', 'old reel untouched');
-  await ctx.close();
-});
-
 await check('Tap the caption to edit it: Save words sends the new caption and the slide lines unchanged', async () => {
   const { page, ctx } = await open(390, 844);
   await page.click('.ready-item'); await reviewReady(page);
@@ -300,14 +284,6 @@ if (process.env.SHOT_DIR) {
   }
 }
 
-if (process.env.SHOT_DIR) {
-  st = defaults();
-  const { page, ctx } = await open(390, 844, '#reels');
-  await page.waitForSelector('.reel-item'); await page.click('.reel-open'); await page.waitForSelector('#nr-edit-words:not([hidden])');
-  await page.click('#nr-edit-words'); await page.waitForTimeout(400);
-  await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'review-flow-reel-edit-390.png') });
-  await ctx.close();
-}
 await browser.close(); worker.close(); site.close();
 let bad = 0;
 for (const [r, n] of results) { console.log(r + ' ' + n); if (r === 'FAIL') bad++; }

@@ -121,73 +121,30 @@ await check('A-home: first screen at 390x844 shows Posts and Reels as two equal 
   await s.ctx.close();
 });
 
-await check('G1: opening Reels, #reel-script is "" and #reel-make is disabled; never filled by the page', async () => {
-  const { page, ctx } = await open({ hash: '#reels' }); await settle(page);
-  assert.equal(await page.inputValue('#reel-script'), '');
-  assert.ok(await page.locator('#reel-make').isDisabled());
-  await page.fill('#reel-script', '   '); assert.ok(await page.locator('#reel-make').isDisabled(), 'spaces only stay disabled');
-  await page.fill('#reel-script', ''); await page.click('#trial-back'); await page.click('#trial-btn');
-  assert.equal(await page.inputValue('#reel-script'), '', 'still empty after leaving and coming back');
-  await page.fill('#reel-script', 'Kept text'); await page.click('#trial-back'); await page.click('#trial-btn');
-  assert.equal(await page.inputValue('#reel-script'), 'Kept text', 'only her own text is ever in the box');
+await check('SOC-150: Reels has no script box and no way to queue a reel; a queued or rendering reel says Not made and stays listed; no write and no polling', async () => {
+  st.reels = [R({ status: 'queued' }), R({ status: 'rendering' }), R({ status: 'failed', reasons: ['Not enough footage.'] })];
+  const { page, errors, ctx } = await open({ hash: '#reels', clock: true }); await page.waitForSelector('.reel-item');
+  assert.equal(await page.locator('#screen-trial textarea, #reel-make, .reel-retry, #nr-edit-words').count(), 0);
+  assert.equal(await page.locator('#screen-trial button:visible:not(.reel-open)').count(), 1, 'only Back');
+  assert.deepEqual(await page.locator('#reel-list .reel-status').allTextContents(), ['Not made', 'Not made', 'Could not make it: Not enough footage.']);
+  const n0 = reelCalls('GET', /^\/api\/reels$/).length;
+  await page.clock.runFor(95000); await page.waitForTimeout(500);
+  assert.equal(reelCalls('GET', /^\/api\/reels$/).length, n0, 'nothing is polled for');
+  assert.equal(posts().length, 0);
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-await check('Make: one POST /api/reels with the typed script (outer spaces trimmed, inner kept byte for byte); box clears; row Waiting for your Mac; Make is not approval', async () => {
-  const { page, ctx } = await open({ hash: '#reels' }); await settle(page);
-  const typed = '  Meet Lizzie.\n\nShe  is a doctor.  ';
-  await page.fill('#reel-script', typed);
-  await page.click('#reel-make'); await page.waitForSelector('.reel-item');
-  const mk = reelCalls('POST', /^\/api\/reels$/); assert.equal(mk.length, 1);
-  assert.equal(JSON.parse(mk[0].body).script, typed.trim());
-  assert.equal(await page.inputValue('#reel-script'), '');
-  assert.match(await page.textContent('#reel-msg'), /On its way/);
-  assert.match(await page.textContent('.reel-item .reel-status'), /^Waiting for your Mac$/);
-  assert.equal(reelCalls('POST', /approve/).length, 0, 'making never approves');
-  await ctx.close();
-});
-
-await check('422: the reasons show and the box keeps her text; a 500 shows the connection line and keeps it', async () => {
-  const { page, ctx } = await open({ hash: '#reels' }); await settle(page);
-  st.makeMode = 422;
-  await page.fill('#reel-script', 'My text here'); await page.click('#reel-make');
-  await page.waitForFunction(() => /needs a change/.test(document.getElementById('reel-msg').textContent));
-  assert.match(await page.textContent('#reel-msg'), /names the founder/);
-  assert.equal(await page.inputValue('#reel-script'), 'My text here');
-  st.makeMode = 500; await page.click('#reel-make');
-  await page.waitForFunction(() => /Could not send it/.test(document.getElementById('reel-msg').textContent));
-  assert.equal(await page.inputValue('#reel-script'), 'My text here');
-  await ctx.close();
-});
-
-await check('States: one reel of each status shows its line; first 60 characters; Try again sends one retry; Saved (1)', async () => {
+await check('States: one reel of each status shows its line; first 60 characters; Saved (1)', async () => {
   const long = 'x'.repeat(70);
   st.reels = [R({ status: 'queued', script: long }), R({ status: 'rendering' }), R({ status: 'ready' }), R({ status: 'approved' }), R({ status: 'failed', reasons: ['Not enough footage.'] }), R({ status: 'saved' })];
   const { page, ctx } = await open({ hash: '#reels' }); await page.waitForSelector('.reel-item');
   const lines = await page.locator('#reel-list .reel-status').allTextContents();
-  for (const want of ['Waiting for your Mac', 'Being made', 'Ready, 10.4 seconds', 'Approved, 10.4 seconds', 'Could not make it: Not enough footage.']) assert.ok(lines.includes(want), want + ' in ' + JSON.stringify(lines));
+  for (const want of ['Not made', 'Ready, 10.4 seconds', 'Approved, 10.4 seconds', 'Could not make it: Not enough footage.']) assert.ok(lines.includes(want), want + ' in ' + JSON.stringify(lines));
   assert.equal(await page.textContent('#reel-saved-heading'), 'Saved (1)');
   assert.equal((await page.locator('#reel-saved-list .reel-status').textContent()), 'Saved');
   const titles = await page.locator('#reel-list .reel-title').allTextContents(); assert.ok(titles.includes('x'.repeat(60) + '...'), 'cut at 60 with an ellipsis');
-  assert.equal(await page.locator('.reel-retry').count(), 1);
-  await page.click('.reel-retry'); await page.waitForTimeout(300);
-  assert.equal(reelCalls('POST', /\/retry$/).length, 1);
   await ctx.close();
-});
-
-await check('Polling: a queued reel is listed again after 30 s; with nothing waiting it is not', async () => {
-  st.reels = [R({ status: 'queued' })];
-  const a = await open({ hash: '#reels', clock: true }); await a.page.waitForSelector('.reel-item');
-  const n0 = reelCalls('GET', /^\/api\/reels$/).length;
-  await a.page.clock.runFor(31000); await a.page.waitForTimeout(500);
-  assert.equal(reelCalls('GET', /^\/api\/reels$/).length, n0 + 1, 'one more list call after the timer');
-  await a.ctx.close();
-  reset(); st.reels = [R({ status: 'ready' })];
-  const b = await open({ hash: '#reels', clock: true }); await b.page.waitForSelector('.reel-item');
-  const m0 = reelCalls('GET', /^\/api\/reels$/).length;
-  await b.page.clock.runFor(95000); await b.page.waitForTimeout(500);
-  assert.equal(reelCalls('GET', /^\/api\/reels$/).length, m0, 'no list call when nothing waits');
-  await b.ctx.close();
 });
 
 await check('A-approve: ready row has Approve and the reel screen has no Save; Approve sends exactly one POST /approve; then Save to phone appears', async () => {
@@ -256,7 +213,7 @@ await check('Not connected: only the connection box on Reels and zero /api calls
   const { page, ctx } = await open({ hash: '#reels', connected: false }); await settle(page);
   assert.ok(await page.locator('#screen-trial').isVisible());
   assert.ok(await page.locator('#conn-box').isVisible());
-  assert.ok(!(await page.locator('#reel-script').isVisible()));
+  assert.ok(!(await page.locator('#reel-list').isVisible()));
   assert.equal(calls.filter(c => c.path.startsWith('/api')).length, 0);
   await ctx.close();
 });

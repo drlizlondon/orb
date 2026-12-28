@@ -13,20 +13,16 @@ const rep = (a, b) => s => s.replace(a, b);
 const MUT = [
   ['Save to phone shown on a ready reel (Make or Approve is skipped)', rep("const canSave = r.status === 'approved' || r.status === 'saved';", 'const canSave = true;')],
   ['Approve sends two POSTs', rep("const r = await api('/api/reels/' + encodeURIComponent(id) + '/approve', 'POST', {});", "await api('/api/reels/' + encodeURIComponent(id) + '/approve', 'POST', {}); const r = await api('/api/reels/' + encodeURIComponent(id) + '/approve', 'POST', {});")],
-  ['the page puts text in the script box on open', rep("$('reel-make').disabled = !$('reel-script').value.trim();\n  loadReels();", "$('reel-script').value = 'Hello'; $('reel-make').disabled = false;\n  loadReels();")],
   ['#reels in the address is ignored', rep("location.hash === '#reels' || location.hash === '#trial'", 'false')],
   ['the Reels button is gone', rep('<button id="trial-btn" class="main-btn" type="button">Reels</button>', '')],
   ['the Carousels and Reels buttons are unequal', rep('#home-choice button { flex: 1 1 0; }', '#home-choice button { flex: 0 0 auto; }')],
-  ['polling never stops', rep("if (current === 'trial' && reelWaiting()) reelPoll", "if (current === 'trial') reelPoll")],
-  ['polling never starts', rep("if (current === 'trial' && reelWaiting()) reelPoll", "if (false) reelPoll")],
-  ['a 422 clears her text', rep("msg.className = 'msg err'; msg.textContent = 'This script needs a change:';", "$('reel-script').value = ''; msg.className = 'msg err'; msg.textContent = 'This script needs a change:';")],
-  ['the script is sent untrimmed', rep("const text = $('reel-script').value.trim(), msg", "const text = $('reel-script').value, msg")],
+  ['a queued reel claims to be in progress', rep("return 'Not made';", "return 'Waiting for your Mac';")],
+  ['a retry button comes back', rep("if (r.status === 'ready') {\n    const b", "if (r.status === 'failed') { const x = document.createElement('button'); x.className = 'reel-retry'; x.textContent = 'x'; row.appendChild(x); }\n  if (r.status === 'ready') {\n    const b")],
   ['cancel still marks it saved', rep("if (out === 'cancelled') {", 'if (false) {')],
   ['the video is taller than the room (693px)', rep('height: min(60vh, 640px); aspect-ratio: 9 / 16;', 'height: 693px; aspect-ratio: 9 / 16;')],
   ['404 video is not reported', rep("res && res.status === 404 ? 'This video is no longer kept.'", "false ? 'x'")],
   ['wrong file name', rep("'drliz-reel-' + r.id + '.mp4'", "'reel.mp4'")],
   ['saved reels are listed with the open ones', rep("const open = reels.filter(r => r.status !== 'saved'), saved", 'const open = reels, saved')],
-  ['Try again is gone', rep("b.className = 'reel-retry quiet-btn small-btn'", "b.className = 'x'")],
   ['a dash in the copy', rep("'Saved. Now post it in Instagram with Trial switched on.'", "'Saved — now post it in Instagram with Trial switched on.'")]
 ];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reels-mut-'));
