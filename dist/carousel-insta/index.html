@@ -848,10 +848,12 @@ const ONEPHOTO_KEY = 'ig_onephoto_v1';
 let onePhoto = readOnePhoto();
 let onePhotoStyle = readOneStyle();
 const onePhotoId = () => meta.conceptId || '_local';
-function readOnePhoto() { try { const m = JSON.parse(lsGet(ONEPHOTO_KEY) || '{}'); return !!(m && (m[onePhotoId()] === true || m[onePhotoId()] === 'bw-sharp')); } catch (e) { return false; } }
+// a series post can arrive as "one photo" (concept.onePhoto, 28 Dec 2026); her own switch on this device, on or off, still wins
+function onePhotoDefault() { return !!(meta.ref && meta.ref.onePhoto === true); }
+function readOnePhoto() { try { const m = JSON.parse(lsGet(ONEPHOTO_KEY) || '{}'); const v = m && m[onePhotoId()]; if (v === false) return false; return v === true || v === 'bw-sharp' || onePhotoDefault(); } catch (e) { return onePhotoDefault(); } }
 function readOneStyle() { try { const m = JSON.parse(lsGet(ONEPHOTO_KEY) || '{}'); return (m && m[onePhotoId()] === 'bw-sharp') ? 'bw-sharp' : 'blur'; } catch (e) { return 'blur'; } }
 // stored per concept: true = on, Colour blur (also what an old saved true means); 'bw-sharp' = on, B&W sharp
-function saveOnePhoto() { try { const m = JSON.parse(lsGet(ONEPHOTO_KEY) || '{}') || {}; if (onePhoto) m[onePhotoId()] = onePhotoStyle === 'bw-sharp' ? 'bw-sharp' : true; else delete m[onePhotoId()]; lsSet(ONEPHOTO_KEY, JSON.stringify(m)); } catch (e) {} }
+function saveOnePhoto() { try { const m = JSON.parse(lsGet(ONEPHOTO_KEY) || '{}') || {}; if (onePhoto) m[onePhotoId()] = onePhotoStyle === 'bw-sharp' ? 'bw-sharp' : true; else if (onePhotoDefault()) m[onePhotoId()] = false; else delete m[onePhotoId()]; lsSet(ONEPHOTO_KEY, JSON.stringify(m)); } catch (e) {} }
 const oneOn = () => look === 'dark' && onePhoto;
 let current = 'ready';
 let seriesInfo = { last: null, next: null };
@@ -2840,9 +2842,10 @@ function qEnter(it) {
   qSaved = { cards, look, type, meta, onePhoto, onePhotoStyle };
   cards = dv.slides.map(s => norm({ kicker: s.kicker, num: s.num, title: s.title, sub: s.sub, swipe: s.swipe, photo: s.photo ? albumUrl(s.photo) : '' }));
   look = lookOf(dv.look); type = 'words'; meta = { evidence: '', pending: null, conceptId: dv.conceptId, ref: null };
-  const fromBatch = dv.onePhoto === true; // a daily-batch deck says itself that slides 2+ share slide 1's blurred photo
-  onePhoto = fromBatch ? true : readOnePhoto(); onePhotoStyle = fromBatch ? 'blur' : readOneStyle();
-  qw = { id: it.id, orig: qSig(), sel: 0, touched: false, noFace: fromBatch, tmp: document.createElement('canvas') };
+  let offHere = false; try { offHere = JSON.parse(lsGet(ONEPHOTO_KEY) || '{}')[dv.conceptId] === false; } catch (e) {}
+  const fromBatch = dv.onePhoto === true && !offHere; // the deck says itself that slides 2+ share slide 1's blurred photo, unless she switched that off on this device
+  onePhoto = fromBatch || readOnePhoto(); onePhotoStyle = readOneStyle(); // readOneStyle is 'blur' unless she picked B&W sharp
+  qw = { id: it.id, orig: qSig(), sel: 0, touched: false, noFace: fromBatch && !dv.slides.some(s => s.num), /* a numbered series deck was drawn here, with face data */ tmp: document.createElement('canvas') };
 }
 function qLeave() {
   if (qSaved) { ({ cards, look, type, meta, onePhoto, onePhotoStyle } = qSaved); qSaved = null; }

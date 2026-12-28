@@ -1005,6 +1005,22 @@ await check('SOC-26 dark look: every slide of a 4-slide deck gets the dark fade 
   assert.equal(await page.locator('#look-plain').count(), 0, 'no Plain button any more');
   await ctx.close();
 });
+await check('a post that arrives as one photo opens that way; her OFF on this device is remembered', async () => {
+  st.drafted = [{ ...mk(4, 'idea', 'one9', { createdAt: '2026-11-19T08:00:00Z' }), look: 'dark', onePhoto: true }];
+  const { page, errors, ctx } = await open(PH);
+  await page.click('.ready-item'); await reviewReady(page);
+  assert.equal(await page.locator('#one-photo').isChecked(), true, 'on from the post itself');
+  await page.uncheck('#one-photo'); await page.waitForTimeout(800); await reviewReady(page);
+  await page.reload(); await page.waitForSelector('.ready-item'); await page.click('.ready-item'); await reviewReady(page);
+  assert.equal(await page.locator('#one-photo').isChecked(), false, 'her OFF wins after a reload');
+  const inQueue = () => page.evaluate(() => { qEnter({ id: 'q9', deck: { conceptId: 'c-one9', onePhoto: true, look: 'dark', slides: [{ num: '01', title: 'a' }, { num: '02', title: 'b' }] } }); const r = [onePhoto, onePhotoStyle]; qLeave(); return r; });
+  assert.deepEqual(await inQueue(), [false, 'blur'], 'the queue editor keeps her OFF');
+  await page.evaluate(() => localStorage.setItem('ig_onephoto_v1', JSON.stringify({ 'c-one9': 'bw-sharp' })));
+  assert.deepEqual(await inQueue(), [true, 'bw-sharp'], 'the queue editor keeps her B&W sharp choice');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 await check('SOC-33 One photo: hidden on Photo, off by default; on Dark ON -> slides 2+ render with slide 1 photo + onePhoto true, slide 1 untouched; OFF restores each slide photo; saved across reload; part of the deck signature', async () => {
   st.drafted = [mk(4, 'idea', 'one1', { createdAt: '2026-11-19T08:00:00Z' })];
   const { page, errors, ctx } = await open(PH);
